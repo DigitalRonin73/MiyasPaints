@@ -47,22 +47,6 @@ export const RESERVATION_SESSIONS = [
     status: "open"
   },
   {
-    id: "2026-12-05-1300-christmas-wreath",
-    date: "2026-12-05",
-    startTime: "13:00",
-    artwork: {
-      name: { en: "Christmas Wreath", ja: "クリスマスリース" },
-      image: "/images/christmas-wreath-dec-5-2026-class.jpg?v=20261112-photos"
-    },
-    flyer: "/images/christmas-wreath-dec-5-2026-flyer.jpg",
-    pricing: CHRISTMAS_PRICING,
-    details: CHRISTMAS_DETAILS,
-    capacity: 6,
-    bookedGuests: 0,
-    private: false,
-    status: "open"
-  },
-  {
     id: "2026-12-09-1000-joy-christmas-tree",
     date: "2026-12-09",
     startTime: "10:00",
