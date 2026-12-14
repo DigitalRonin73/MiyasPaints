@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paint class print sheets</title>
+<meta name="claude:search" content="A print layout tool that puts photos onto US Letter pages, four per page, ready to cut apart as reference cards. Drop in images and each one becomes a page of four copies, auto rotated to fill the cells, with per-cell rotate, zoom and drag to reposition. Pages can be printed or saved as a PDF. Similar to a photo contact sheet or 4-up print layout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12152a);--ink:light-dark(#171a2e,#eef0fa);--soft:light-dark(#f1f2f8,#1d2140);--line:light-dark(#d9dcea,#323766);--blue:#2a3a9c;--blueInk:#ffffff;--sun:#ffc21a;--muted:light-dark(#5b6080,#a9aecd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,select,label.btn{font:inherit;font-size:15px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:focus-visible,select:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:var(--blueInk)}
+.hwrap{max-width:1240px;margin:auto;padding:22px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800}
+.sub{margin:6px 0 0;opacity:.85;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+header button,header label.btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
+header .go{background:var(--sun);border-color:var(--sun);color:#1b1b1b;font-weight:700}
+</style>
+<header>
+  <div class="hwrap">
+    <div>
+      <h1>Paint class print sheets</h1>
+      <p class="sub">US Letter, 4 per page, ready to cut.</p>
+    </div>
+    <div class="acts">
+      <label class="btn">Add images<input id="pick" type="file" accept="image/*" multiple hidden></label>
+      <button id="printBtn" class="go" disabled>Print</button>
+      <button id="pdfBtn" disabled>Save PDF</button>
+    </div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:18px 20px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.bar label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted)}
+select{font-size:16px}
+#drop{border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--muted);transition:background .15s,border-color .15s}
+#drop.over{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 14%,transparent)}
+#drop.big{padding:60px 20px}
+#drop .glyph{width:84px;aspect-ratio:8.5/11;margin:0 auto 14px;background:#fff;border:1px solid var(--line);border-radius:3px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+#drop .glyph i{background:var(--blue);opacity:.75;border-radius:1px}
+#drop .glyph i:nth-child(2),#drop .glyph i:nth-child(3){background:var(--sun);opacity:1}
+#drop strong{color:var(--ink);font-size:18px;display:block}
+#drop:not(.big) .glyph{display:none}
+</style>
+<main>
+  <div class="bar">
+    <label>New images
+      <select id="mode">
+        <option value="copies">4 copies of each image</option>
+        <option value="mixed">4 different images per page</option>
+      </select>
+    </label>
+    <button id="clearBtn" hidden>Clear all</button>
+  </div>
+  <div id="drop" class="big">
+    <div class="glyph"><i></i><i></i><i></i><i></i></div>
+    <strong>Drop photos here</strong>
+    or use Add images. Each photo becomes a page of 4 copies.
+  </div>
+
+<style>
+#pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:22px;margin-top:22px}
+.pg{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--soft);display:flex;flex-direction:column;gap:12px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ph b{font-size:17px}
+.ph .mv{display:flex;gap:6px}
+.ph button{min-width:44px;justify-content:center;padding:0 10px}
+.sheet{position:relative;aspect-ratio:8.5/11;background:#fff;border-radius:3px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.cell{position:absolute;outline:1px solid #d6d6dc;touch-action:none;cursor:grab;overflow:hidden}
+.cell:active{cursor:grabbing}
+.cell canvas{width:100%;height:100%;display:block}
+.cell.sel{outline:3px solid var(--sun);z-index:1}
+.ctl{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.zoom{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.zoom input{flex:1;accent-color:var(--blue);height:44px}
+.zoom output{width:48px;text-align:end;color:var(--ink)}
+.link{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;cursor:pointer}
+.link input{width:20px;height:20px;accent-color:var(--blue)}
+.hint{font-size:13px;color:var(--muted);margin:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#171a2e;color:#fff;padding:12px 18px;border-radius:12px;max-width:min(92vw,520px);font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+#print{display:none}
+@page{size:letter;margin:0}
+@media print{
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  #print img{width:8.5in;height:11in;display:block;break-after:page}
+  #print img:last-child{break-after:auto}
+}
+</style>
+  <div id="pages"></div>
+</main>
+<div id="toast" role="status"></div>
+<div id="print"></div>
+
+<script>
+{
+// Page geometry in inches (US Letter)
+const PW=8.5,PH=11,M=0.35,G=0.15;
+const CW=(PW-2*M-G)/2,CH=(PH-2*M-G)/2;
+const POS=[[M,M],[M+CW+G,M],[M,M+CH+G],[M+CW+G,M+CH+G]];
+
+const imgs={};let nextId=1;
+let pages=[];
+const $=s=>document.querySelector(s);
+const pagesEl=$('#pages'),drop=$('#drop'),toastEl=$('#toast');
+
+function toast(msg,ms=3500){toastEl.textContent=msg;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),ms)}
+
+// New cell settings: auto rotate landscape photos into the portrait cell
+function newCell(id){const im=imgs[id];return{id,r:im&&im.w>im.h?90:0,z:1,x:0,y:0}}
+function emptyCell(){return{id:null,r:0,z:1,x:0,y:0}}
+
+function loadFile(f){
+  return new Promise(res=>{
+    // data: URLs (not blob:) so the site's security policy allows them
+    const fail=()=>{toast('Could not read "'+f.name+'". Try a JPG or PNG.');res(null)};
+    const rd=new FileReader();
+    rd.onerror=fail;
+    rd.onload=()=>{
+      const el=new Image();
+      el.onload=()=>{const id=nextId++;imgs[id]={el,w:el.naturalWidth,h:el.naturalHeight,name:f.name};res(id)};
+      el.onerror=fail;
+      el.src=rd.result;
+    };
+    rd.readAsDataURL(f);
+  });
+}
+
+async function addFiles(list){
+  const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name));
+  if(!files.length){toast('No images found in that drop.');return}
+  const mode=$('#mode').value;
+  for(const f of files){
+    const id=await loadFile(f);if(id==null)continue;
+    if(mode==='copies'){
+      pages.push({linked:true,sel:0,cells:[0,1,2,3].map(()=>newCell(id))});
+    }else{
+      let p=pages[pages.length-1],slot=p&&!p.linked?p.cells.findIndex(c=>c.id==null):-1;
+      if(slot<0){p={linked:false,sel:0,cells:[0,1,2,3].map(emptyCell)};pages.push(p);slot=0}
+      p.cells[slot]=newCell(id);
+    }
+  }
+  render();
+}
+
+// Draw one cell: fill the box, then apply rotation, zoom and offset
+function drawCell(ctx,W,H,c,preview){
+  ctx.save();
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  const im=imgs[c.id];
+  if(!im){
+    if(preview){ctx.fillStyle='#f3f3f6';ctx.fillRect(0,0,W,H);ctx.fillStyle='#9a9db3';ctx.font=Math.round(W/12)+'px Figtree,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Empty',W/2,H/2)}
+    ctx.restore();return;
+  }
+  const side=c.r%180!==0,ew=side?im.h:im.w,eh=side?im.w:im.h;
+  const s=Math.max(W/ew,H/eh)*c.z;
+  ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
+  ctx.translate(W/2+c.x*W,H/2+c.y*H);ctx.rotate(c.r*Math.PI/180);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(im.el,-im.w*s/2,-im.h*s/2,im.w*s,im.h*s);
+  ctx.restore();
+}
+
+function pageHTML(p,i){
+  const cells=POS.map(([x,y],k)=>`<div class="cell${(p.linked||p.sel===k)?' sel':''}" data-p="${i}" data-c="${k}" style="left:${x/PW*100}%;top:${y/PH*100}%;width:${CW/PW*100}%;height:${CH/PH*100}%"><canvas></canvas></div>`).join('');
+  const c=p.cells[p.sel];
+  return `<section class="pg" data-p="${i}">
+    <div class="ph"><b>Page ${i+1}</b><div class="mv">
+      <button data-a="up" data-p="${i}" aria-label="Move page up" ${i===0?'disabled':''}>&#8593;</button>
+      <button data-a="down" data-p="${i}" aria-label="Move page down" ${i===pages.length-1?'disabled':''}>&#8595;</button>
+      <button data-a="del" data-p="${i}" aria-label="Delete page">&#10005;</button></div></div>
+    <div class="sheet">${cells}</div>
+    <div class="ctl">
+      <label class="link"><input type="checkbox" data-a="link" data-p="${i}" ${p.linked?'checked':''}>Link copies (edits change all 4)</label>
+      <div class="row">
+        <button data-a="rot" data-p="${i}">&#10227; Rotate</button>
+        <button data-a="reset" data-p="${i}">Reset</button>
+        <label class="btn">${p.linked?'Replace image':'Replace cell'}<input type="file" accept="image/*" hidden data-a="rep" data-p="${i}"></label>
+      </div>
+      <div class="zoom">Zoom<input type="range" min="0.3" max="3" step="0.01" value="${c.z}" data-a="zoom" data-p="${i}" aria-label="Zoom"><output>${Math.round(c.z*100)}%</output></div>
+      <p class="hint">${p.linked?'Drag any copy to reposition all 4.':'Tap a cell to select it, then drag, zoom or rotate.'}</p>
+    </div>
+  </section>`;
+}
+
+function drawPage(i){
+  const sec=pagesEl.children[i];if(!sec)return;
+  const dpr=window.devicePixelRatio||1;
+  sec.querySelectorAll('.cell').forEach((el,k)=>{
+    const cv=el.firstChild,r=el.getBoundingClientRect();
+    const W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(r.height*dpr));
+    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+    drawCell(cv.getContext('2d'),W,H,pages[i].cells[k],true);
+  });
+}
+const drawAll=()=>pages.forEach((_,i)=>drawPage(i));
+
+function render(){
+  pagesEl.innerHTML=pages.map(pageHTML).join('');
+  const has=pages.length>0;
+  drop.classList.toggle('big',!has);
+  $('#printBtn').disabled=!has;$('#pdfBtn').disabled=!has;$('#clearBtn').hidden=!has;
+  drawAll();
+}
+new ResizeObserver(drawAll).observe(pagesEl);
+
+function syncCtl(i){
+  const sec=pagesEl.children[i],c=pages[i].cells[pages[i].sel];
+  sec.querySelector('[data-a=zoom]').value=c.z;
+  sec.querySelector('.zoom output').textContent=Math.round(c.z*100)+'%';
+}
+// Apply an edit to the selected cell, or to all 4 when linked
+function edit(i,fn){const p=pages[i];(p.linked?p.cells:[p.cells[p.sel]]).forEach(fn);drawPage(i);syncCtl(i)}
+
+pagesEl.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const i=+b.dataset.p,a=b.dataset.a;
+  if(a==='up'&&i>0){[pages[i-1],pages[i]]=[pages[i],pages[i-1]];render()}
+  else if(a==='down'&&i<pages.length-1){[pages[i+1],pages[i]]=[pages[i],pages[i+1]];render()}
+  else if(a==='del'){pages.splice(i,1);render()}
+  else if(a==='rot')edit(i,c=>{c.r=(c.r+90)%360;c.x=0;c.y=0});
+  else if(a==='reset')edit(i,c=>{if(c.id!=null)Object.assign(c,newCell(c.id))});
+});
+
+pagesEl.addEventListener('input',e=>{
+  const t=e.target;if(t.dataset.a!=='zoom')return;
+  edit(+t.dataset.p,c=>{c.z=+t.value});
+});
+
+pagesEl.addEventListener('change',async e=>{
+  const t=e.target,i=+t.dataset.p,p=pages[i];
+  if(t.dataset.a==='link'){
+    p.linked=t.checked;
+    if(p.linked){const src=p.cells[p.sel];p.cells=p.cells.map(()=>({...src}))}
+    render();
+  }else if(t.dataset.a==='rep'&&t.files[0]){
+    const id=await loadFile(t.files[0]);if(id==null)return;
+    if(p.linked)p.cells=p.cells.map(()=>newCell(id));else p.cells[p.sel]=newCell(id);
+    render();
+  }
+});
+
+// Select and drag cells to reposition
+let drag=null;
+pagesEl.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.cell');if(!el)return;
+  const i=+el.dataset.p,k=+el.dataset.c,p=pages[i];
+  if(!p.linked&&p.sel!==k){p.sel=k;pagesEl.children[i].querySelectorAll('.cell').forEach((c,n)=>c.classList.toggle('sel',n===k));syncCtl(i)}
+  const r=el.getBoundingClientRect();
+  drag={i,x:e.clientX,y:e.clientY,w:r.width,h:r.height,el};
+  el.setPointerCapture(e.pointerId);e.preventDefault();
+});
+pagesEl.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=(e.clientX-drag.x)/drag.w,dy=(e.clientY-drag.y)/drag.h;
+  drag.x=e.clientX;drag.y=e.clientY;
+  edit(drag.i,c=>{c.x+=dx;c.y+=dy});
+});
+const endDrag=()=>{drag=null};
+pagesEl.addEventListener('pointerup',endDrag);pagesEl.addEventListener('pointercancel',endDrag);
+
+// Full-resolution page render for print and PDF (200 dpi)
+function renderSheet(p,dpi=200){
+  const cv=document.createElement('canvas');cv.width=PW*dpi;cv.height=PH*dpi;
+  const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  POS.forEach(([x,y],k)=>{
+    const W=Math.round(CW*dpi),H=Math.round(CH*dpi);
+    ctx.save();ctx.translate(Math.round(x*dpi),Math.round(y*dpi));
+    drawCell(ctx,W,H,p.cells[k],false);
+    ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1;ctx.strokeRect(0.5,0.5,W-1,H-1);
+    ctx.restore();
+  });
+  return cv;
+}
+
+$('#printBtn').addEventListener('click',async()=>{
+  const box=$('#print');box.innerHTML='';
+  await Promise.all(pages.map(p=>new Promise(res=>{const im=new Image();im.onload=res;im.src=renderSheet(p).toDataURL('image/jpeg',0.92);box.appendChild(im)})));
+  let opened=false;const on=()=>{opened=true};
+  window.addEventListener('beforeprint',on,{once:true});
+  try{window.print()}catch(err){}
+  setTimeout(()=>{window.removeEventListener('beforeprint',on);if(!opened)toast('This view blocks printing. Use Save PDF, then print the PDF.',6000)},400);
+});
+
+let dl=null;
+(async()=>{try{dl=await window.claude?.use('downloads')}catch(e){}})();
+
+// Minimal PDF writer: one full-page JPEG per US Letter page (612 x 792 pt)
+async function makePdf(){
+  const jpgs=await Promise.all(pages.map(p=>new Promise(r=>renderSheet(p).toBlob(b=>b.arrayBuffer().then(a=>r(new Uint8Array(a))),'image/jpeg',0.92))));
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const put=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,body)=>{offs[n]=len;put(n+' 0 obj\n');body();put('\nendobj\n')};
+  put('%PDF-1.4\n');put(new Uint8Array([37,226,227,207,211,10]));
+  const N=pages.length,W=PW*200,H=PH*200,draw='q 612 0 0 792 0 0 cm /Im0 Do Q';
+  obj(1,()=>put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>put(`<< /Type /Pages /Count ${N} /Kids [${pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] >>`));
+  jpgs.forEach((j,i)=>{
+    const n=3+3*i;
+    obj(n,()=>put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 ${n+2} 0 R >> >> /Contents ${n+1} 0 R >>`));
+    obj(n+1,()=>put(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`));
+    obj(n+2,()=>{put(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`);put(j);put('\nendstream')});
+  });
+  const xref=len,count=3+3*N;
+  put(`xref\n0 ${count}\n0000000000 65535 f \n`);
+  for(let n=1;n<count;n++)put(String(offs[n]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+
+$('#pdfBtn').addEventListener('click',async()=>{
+  const blob=await makePdf();
+  const d=new Date(),name=`paint-sheets-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.pdf`;
+  if(dl){
+    try{await dl.save({filename:name,data:blob});toast('PDF saved.')}
+    catch(err){if(err&&err.code!=='declined')toast('Could not save the PDF here. Open this page in its own tab and try again.',6000)}
+  }else{
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  }
+});
+
+$('#clearBtn').addEventListener('click',()=>{pages=[];render()});
+$('#pick').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();if(t==='drop'||!e.relatedTarget)drop.classList.remove('over')}));
+document.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length)addFiles(e.dataTransfer.files)});
+drop.addEventListener('click',()=>$('#pick').click());
+}
+</script>
+</body>
+</html>
