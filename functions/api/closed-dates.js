@@ -227,7 +227,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -348,7 +348,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -403,7 +403,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -414,7 +414,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -425,7 +425,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -436,7 +436,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -447,7 +447,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -458,7 +458,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -469,7 +469,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   },
   {
@@ -480,7 +480,7 @@ export const CLOSED_DATES = [
     },
     reason: {
       en: "Closed",
-      ja: "Closed"
+      ja: "休業"
     }
   }
 ];

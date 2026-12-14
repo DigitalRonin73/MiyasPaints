@@ -43,7 +43,7 @@ jobs:
             --exclude='./*.md' --exclude=./package.json --exclude=./package-lock.json \
             --exclude=./wrangler.jsonc --exclude='./.dev.vars*' \
             --exclude=./.gitignore --exclude=./.assetsignore \
-            --exclude=./archive --exclude=./scripts . | tar -xf - -C dist
+            --exclude=./archive --exclude=./scripts --exclude=./monitor . | tar -xf - -C dist
 
       - name: Set up Python
         uses: actions/setup-python@v6
