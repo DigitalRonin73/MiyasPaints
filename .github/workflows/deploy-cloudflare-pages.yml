@@ -42,7 +42,19 @@ jobs:
             --exclude=./node_modules --exclude=./.wrangler --exclude=./functions \
             --exclude='./*.md' --exclude=./package.json --exclude=./package-lock.json \
             --exclude=./wrangler.jsonc --exclude='./.dev.vars*' \
-            --exclude=./.gitignore --exclude=./.assetsignore . | tar -xf - -C dist
+            --exclude=./.gitignore --exclude=./.assetsignore \
+            --exclude=./archive --exclude=./scripts . | tar -xf - -C dist
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # Shrink images for the web. The full-size originals in the repository are not changed.
+      - name: Optimize images
+        run: |
+          python -m pip install --quiet pillow
+          python scripts/optimize-images.py dist/images
 
       - name: Deploy to Cloudflare Pages
         run: npx wrangler pages deploy dist --project-name=miyaspaints --branch=main --commit-dirty=false --install-skills=false

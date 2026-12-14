@@ -333,7 +333,16 @@ const translations = {
     reserveIntro: "Choose a painting you’d like to try from the gallery and let us know your preferred date and time.",
     formName: "Name",
     formEmail: "Email",
-    formContact: "Email / Instagram / Phone",
+    formContact: "Instagram or phone",
+    formEmailLabel: "Email (for your confirmation)",
+    designNoteSingle: "Single canvas design.",
+    formSentSummary: "Request: {painting}, {date} ({time}), {guests} guest(s).",
+    formSentEmailNote: "A copy was sent to your email (check your spam folder if you don't see it).",
+    formSentNoEmailNote: "Miya will contact you using the details you provided.",
+    formContactHint: "Enter an email, Instagram, or phone number. Add an email to receive a confirmation.",
+    formEmailSuggestion: "Did you mean {email}?",
+    formEmailInvalid: "Please check your email address. It should look like name@example.com.",
+    formSessionExpired: "That class is no longer available. Please choose a date from the calendar.",
     formSelectedClass: "Painting",
     formSelectedClassPlaceholder: "Choose a painting",
     formDate: "Preferred date",
@@ -742,7 +751,16 @@ Sip & Paintに初めて参加したのは、10年ほど前、休暇で訪れた1
     reserveIntro: "ギャラリーから描いてみたい作品を選び、ご希望の日時をお知らせください。",
     formName: "お名前",
     formEmail: "メール",
-    formContact: "連絡先（メール / Instagram / 電話番号）",
+    formContact: "Instagram または電話番号",
+    formEmailLabel: "メール（確認メール用）",
+    designNoteSingle: "1枚のキャンバスで描くデザインです。",
+    formSentSummary: "内容：{painting}、{date}（{time}）、{guests}名。",
+    formSentEmailNote: "確認メールをお送りしました（届かない場合は迷惑メールフォルダをご確認ください）。",
+    formSentNoEmailNote: "ご入力いただいた連絡先へMiyaよりご連絡いたします。",
+    formContactHint: "メール、Instagram、電話番号のいずれかをご入力ください。メールを入力すると確認メールが届きます。",
+    formEmailSuggestion: "{email} ではありませんか？",
+    formEmailInvalid: "メールアドレスをご確認ください（例：name@example.com）。",
+    formSessionExpired: "このクラスは受付を終了しました。カレンダーから日付をお選びください。",
     formSelectedClass: "描きたい作品",
     formSelectedClassPlaceholder: "作品を選択してください",
     formDate: "参加希望日",
@@ -983,15 +1001,24 @@ function getSavedLanguage() {
     return requestedLanguage;
   }
 
-  if (document.documentElement.lang === "en") {
-    return "en";
+  // The /ja/ address always opens in Japanese.
+  if (/^\/ja(\/|$)/.test(window.location.pathname)) {
+    return "ja";
   }
 
+  // A language the visitor picked before.
   try {
-    return window.localStorage.getItem(languageStorageKey) || "en";
+    const stored = window.localStorage.getItem(languageStorageKey);
+    if (stored === "ja" || stored === "en") {
+      return stored;
+    }
   } catch {
-    return "en";
+    // Storage blocked (private browsing); fall through.
   }
+
+  // First visit: match the browser's language.
+  const browserLanguages = navigator.languages?.length ? navigator.languages : [navigator.language || ""];
+  return browserLanguages.some((lang) => String(lang).toLowerCase().startsWith("ja")) ? "ja" : "en";
 }
 
 function saveLanguage(language) {
@@ -1049,6 +1076,51 @@ function applyReservationConfig(config = {}) {
   updateTimeOptionsForDate();
   renderReservationCalendar();
   renderEventCards();
+  renderEventStructuredData(config.reservationSessions || []);
+}
+
+// Tells search engines about upcoming open classes (shown as events in Google results).
+function renderEventStructuredData(sessions) {
+  document.querySelector("#class-events-ld")?.remove();
+  const events = sessions
+    .filter((session) => session.status === "open" && !session.private && session.date >= todayDateValue())
+    .map((session) => {
+      const name = session.artwork?.name?.en || "Sip & Paint class";
+      const start = `${session.date}T${session.startTime || "10:00"}:00+09:00`;
+      const event = {
+        "@type": "Event",
+        name: `${name} | Pinto Beetle Sip & Paint`,
+        startDate: start,
+        eventStatus: "https://schema.org/EventScheduled",
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        location: {
+          "@type": "Place",
+          name: "Pinto Beetle (Miya's Table)",
+          address: { "@type": "PostalAddress", addressLocality: "Yomitan", addressRegion: "Okinawa", addressCountry: "JP" }
+        },
+        organizer: { "@type": "Organization", name: "Pinto Beetle", url: "https://miyaspaints.com/" },
+        url: `https://miyaspaints.com/?session=${encodeURIComponent(session.id)}#reservation-form`,
+        offers: {
+          "@type": "Offer",
+          price: String(session.pricing?.adult || 4500),
+          priceCurrency: session.pricing?.currency || "JPY",
+          availability: sessionRemainingSeats(session) > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+          url: `https://miyaspaints.com/?session=${encodeURIComponent(session.id)}#reservation-form`
+        }
+      };
+      if (session.endTime) event.endDate = `${session.date}T${session.endTime}:00+09:00`;
+      if (session.artwork?.image) event.image = new URL(session.artwork.image, "https://miyaspaints.com/").href;
+      const description = session.description?.en;
+      if (description) event.description = description.replace(/\n/g, " ");
+      return event;
+    });
+
+  if (!events.length) return;
+  const script = document.createElement("script");
+  script.type = "application/ld+json";
+  script.id = "class-events-ld";
+  script.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": events });
+  document.head.append(script);
 }
 
 function formatClosedDateLabel(closedDate) {
@@ -2853,9 +2925,10 @@ function hydratePaintingCards() {
       categories.push("pair");
     }
     card.dataset.categories = categories.join(" ");
+    // Focusable and opens with Enter/Space. No role="button" (not allowed on <article>),
+    // and the visible text is read as-is so the spoken label matches what is shown.
     card.tabIndex = 0;
-    card.setAttribute("role", "button");
-    card.setAttribute("aria-label", `${title}. ${difficulty}. ${duration}. ${description}`);
+    card.setAttribute("aria-haspopup", "dialog");
 
     const meta = card.querySelector("p");
     if (meta) {
@@ -3074,8 +3147,41 @@ function validateParticipantCounts() {
   return isValid;
 }
 
+// Common email domain typos and their likely fixes.
+const EMAIL_DOMAIN_FIXES = {
+  "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com", "gmail.co": "gmail.com",
+  "gmail.con": "gmail.com", "gmai.com": "gmail.com", "hotmial.com": "hotmail.com", "hotmail.co": "hotmail.com",
+  "yaho.com": "yahoo.com", "yahooo.com": "yahoo.com", "yahoo.con": "yahoo.com", "icloud.co": "icloud.com",
+  "iclod.com": "icloud.com", "outlok.com": "outlook.com", "docomo.ne": "docomo.ne.jp", "ezweb.ne": "ezweb.ne.jp",
+  "softbank.ne": "softbank.ne.jp", "i.softbank.jp.com": "i.softbank.jp"
+};
+
+function checkEmailInput() {
+  const dictionary = translations[activeLanguage] || translations.en;
+  const hint = document.querySelector("[data-email-hint]");
+  const value = emailInput?.value.trim() || "";
+  let message = "";
+  let suggestion = "";
+
+  if (value) {
+    const match = /^([^\s@]+)@([^\s@]+)$/.exec(value);
+    if (!match || !/\.[a-z]{2,}$/i.test(match[2])) {
+      message = dictionary.formEmailInvalid;
+    } else if (EMAIL_DOMAIN_FIXES[match[2].toLowerCase()]) {
+      suggestion = `${match[1]}@${EMAIL_DOMAIN_FIXES[match[2].toLowerCase()]}`;
+    }
+  }
+
+  emailInput?.setCustomValidity(message);
+  if (hint) {
+    hint.textContent = suggestion ? dictionary.formEmailSuggestion.replace("{email}", suggestion) : "";
+    hint.hidden = !suggestion;
+  }
+}
+
 function validateContactMethod() {
   const dictionary = translations[activeLanguage] || translations.en;
+  checkEmailInput();
   const hasEmail = Boolean(emailInput?.value.trim());
   const hasContact = Boolean(contactInput?.value.trim());
   const isValid = hasEmail || hasContact;
@@ -3111,7 +3217,6 @@ function getTurnstileToken() {
 const TURNSTILE_SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 let turnstileSiteKey = "";
 let turnstileLoadPromise = null;
-let turnstileFirstWaitDone = false;
 
 function waitForTurnstile(timeoutMs = 8000) {
   return new Promise((resolve) => {
@@ -3175,10 +3280,8 @@ async function renderTurnstileWidget() {
     return true;
   }
 
-  // Give the page's own script time to load once. After that, retry loading it right away.
-  const waitMs = turnstileFirstWaitDone ? 0 : 8000;
-  turnstileFirstWaitDone = true;
-  const turnstile = (await waitForTurnstile(waitMs)) || (await loadTurnstileScript());
+  // The verification script is loaded only when needed (see setupTurnstile), and retried if it fails.
+  const turnstile = window.turnstile || (await loadTurnstileScript());
   if (!turnstile || turnstileWidgetId !== null) {
     return turnstileWidgetId !== null;
   }
@@ -3224,7 +3327,23 @@ async function setupTurnstile() {
   selectLinkedReservationSession();
   alignDirectReservationAnchor();
   turnstileSiteKey = config.turnstileSiteKey || "";
-  await ensureTurnstileWidget();
+
+  // Load the "Verify you are human" check only when the visitor gets near the booking form.
+  // This keeps about 1.5 MB off the first page load.
+  const startVerification = () => ensureTurnstileWidget();
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        startVerification();
+      }
+    }, { rootMargin: "800px 0px" });
+    observer.observe(reservationForm);
+  } else {
+    startVerification();
+  }
+  // Also start as soon as someone begins filling in the form.
+  reservationForm.addEventListener("focusin", startVerification, { once: true });
 }
 
 function closeMobileMenu() {
@@ -3502,7 +3621,15 @@ reservationForm.addEventListener("submit", async (event) => {
       throw new Error(result.message || dictionary.formError);
     }
 
-    setFormStatus(result.message || dictionary.formSuccess, "success");
+    // Show what was sent, so the customer knows exactly what Miya received.
+    const guests = Number(formData.get("adult-participants") || 0) + Number(formData.get("kid-participants") || 0);
+    const summary = dictionary.formSentSummary
+      .replace("{painting}", formData.get("selected-class") || "")
+      .replace("{date}", localizedReservationDate(formData.get("class-date") || ""))
+      .replace("{time}", formData.get("preferred-time") || "")
+      .replace("{guests}", String(guests));
+    const followUp = formData.get("email") ? dictionary.formSentEmailNote : dictionary.formSentNoEmailNote;
+    setFormStatus(`${dictionary.formSuccess} ${summary} ${followUp}`, "success");
     reservationForm.reset();
     setArtworkLock();
     updateTimeOptionsForDate();
@@ -3553,7 +3680,7 @@ function selectLinkedReservationSession() {
   const session = reservationSessionsById.get(sessionId);
   if (!session || !bookChristmasSession(session)) {
     const dictionary = translations[activeLanguage] || translations.en;
-    setFormStatus(dictionary.formTimeUnavailable, "error");
+    setFormStatus(dictionary.formSessionExpired, "error");
   }
 }
 
@@ -3682,7 +3809,8 @@ function updateChristmasPosition() {
 
 function updateChristmasGalleryLabels() {
   document.querySelectorAll(".painting-collection-card").forEach(card => {
-    card.setAttribute("aria-label", `${translations[activeLanguage].christmasView}: ${card.querySelector("h4").textContent}`);
+    // Spoken label starts with the painting's visible title, so it matches what is shown.
+    card.setAttribute("aria-label", `${card.querySelector("h4").textContent} (${translations[activeLanguage].christmasView})`);
   });
 }
 
@@ -3747,7 +3875,7 @@ function setupChristmasExperience() {
     });
   });
   document.querySelectorAll(".painting-collection-card").forEach(card => {
-    card.tabIndex = 0; card.setAttribute("role", "button");
+    card.tabIndex = 0; card.setAttribute("aria-haspopup", "dialog");
     card.addEventListener("click", () => openChristmasPreview({ card }));
     card.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openChristmasPreview({ card }); }

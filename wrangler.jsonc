@@ -16,6 +16,10 @@
     {
       "binding": "RESERVATION_PHOTO_PERMISSION_KV",
       "id": "9210e1fee4f743d49a9b7dcbe4432fe5"
+    },
+    {
+      "binding": "BOOKINGS_KV",
+      "id": "5850ab48ca5d4f0499c9d26a3dd91219"
     }
   ]
 }

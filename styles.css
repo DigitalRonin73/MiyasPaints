@@ -14307,3 +14307,32 @@ html[lang="ja"] .pumpkin-experience-copy h2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ------------------------------------------------------------------
+   Accessibility and form additions (Dec 2026)
+   Slightly darker text colors so small labels meet WCAG AA contrast,
+   wider spacing between review dots so they are easier to tap,
+   and styles for the new email hint text.
+   ------------------------------------------------------------------ */
+#host-profile-title { color: #646a2c; }
+.quick-info .script-kicker { color: #6a556b; }
+.gallery-filter.is-active { background: #5f7350; }
+.pricing-row-subtitle { color: #6b5871; }
+.testimonial-dots { gap: 16px; }
+
+.form-contact-hint {
+  margin: -4px 0 4px;
+  font-size: 0.82rem;
+  color: #6b5871;
+}
+
+.email-suggestion[hidden] {
+  display: none;
+}
+
+.email-suggestion {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: #8a3b12;
+}

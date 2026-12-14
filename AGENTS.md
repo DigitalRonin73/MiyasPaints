@@ -25,3 +25,13 @@ If she makes several small changes in a row, publish after each one.
 ## If something goes wrong
 If a pull or push fails or there is a conflict, do not guess or force anything.
 Tell Miya: "I need Scott to check something before I can publish this." Then stop.
+
+## Good to know
+- Images: put new images in `images/`. When you replace an image with the same name, change its `?v=` value
+  (or the file name) so visitors see the new one, because browsers keep images for up to a week.
+  Images are automatically shrunk for the web when the site publishes; the originals here are not changed.
+- Older unused images are in `archive/images/`. To use one again, move it back to `images/`.
+- Class schedule and seats: edit `functions/api/reservation-data.js`. `bookedGuests` is the number of guests
+  booked outside the website. Bookings Miya confirms from the link in her booking email are added automatically.
+- Closed dates: edit `functions/api/closed-dates.js`.
+- Do not change `monitor/` (the booking alert system) or `.github/` unless Scott asks.

@@ -1,5 +1,6 @@
 import { findClosedDate } from "./closed-dates.js";
-import { RESERVATION_SESSIONS, findReservationSession, remainingSeats } from "./reservation-data.js";
+import { remainingSeats } from "./reservation-data.js";
+import { saveBooking, markEmailFailed, sessionsWithLiveSeats, bookingToken, todayInOkinawa } from "../lib/bookings.js";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const TURNSTILE_ENDPOINT = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -25,7 +26,7 @@ const MESSAGES = {
   tooManyContact: "Too many messages from this contact. Please wait a while and try again. / この連絡先からの送信が多すぎます。しばらく待ってからもう一度お試しください。",
   name: "Please enter your name. / お名前を入力してください。",
   contact: "Please enter an email, Instagram ID, or phone number. / メール、Instagramアカウント、または電話番号を入力してください。",
-  email: "Please enter a valid email address. / 正しいメールアドレスを入力してください。",
+  email: "Please check your email address. It should look like name@example.com. / メールアドレスをご確認ください（例：name@example.com）。",
   contactLength: "Please shorten the phone or Instagram field. / 電話番号またはInstagramの欄を短くしてください。",
   painting: "Please choose a painting. / 作品を選んでください。",
   date: "Please choose a valid class date. / 正しい日付を選んでください。",
@@ -43,6 +44,7 @@ const MESSAGES = {
   kids: "Please choose between 0 and 6 kids. / 子どもは0〜6名で入力してください。",
   participants: "Please choose between 1 and 6 total participants. / 参加人数は合計1〜6名で入力してください。",
   messageLength: "Please shorten the message. / メッセージを短くしてください。",
+  badRequest: "Sorry, that request could not be read. Please refresh the page and try again. / 送信内容を読み取れませんでした。ページを再読み込みして、もう一度お試しください。",
   spam: "Please remove website links from your message. / メッセージからWebサイトのリンクを削除してください。"
 };
 const PHOTO_PERMISSION_HEADING = "写真・動画のSNS掲載について / Photo & Video Permission";
@@ -56,13 +58,21 @@ export async function onRequestPost({ request, env }) {
   try {
     assertConfigured(env);
 
-    const formData = await request.formData();
+    let formData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return jsonResponse({ success: false, message: MESSAGES.badRequest }, 400);
+    }
+
     if (cleanText(formData.get("website"))) {
       return jsonResponse({ success: true, message: MESSAGES.success });
     }
 
     const payload = normalizeReservation(formData);
-    const validationError = validateReservation(payload);
+    // Scheduled classes, including seats Miya has confirmed from booking emails.
+    const sessions = await sessionsWithLiveSeats(env);
+    const validationError = validateReservation(payload, sessions);
     if (validationError) {
       return jsonResponse({ success: false, message: validationError }, 400);
     }
@@ -84,7 +94,7 @@ export async function onRequestPost({ request, env }) {
       ip
     });
 
-    if (!turnstile.success) {
+    if (!turnstile.success || !isAllowedTurnstileHost(turnstile.hostname, env)) {
       return jsonResponse(
         {
           success: false,
@@ -109,8 +119,32 @@ export async function onRequestPost({ request, env }) {
 
     const reservationId = crypto.randomUUID();
 
-    // Email Miya first. This is the step that matters most.
-    await sendReservationEmails(env, payload, reservationId);
+    // Save the request first, so it is never lost even if email has a problem.
+    const booking = {
+      id: reservationId,
+      receivedAt: new Date().toISOString(),
+      name: payload.name,
+      email: payload.email,
+      contact: payload.contact,
+      selectedClass: payload.selectedClass,
+      sessionId: payload.sessionId,
+      classDate: payload.classDate,
+      preferredTime: payload.preferredTime,
+      adultParticipants: payload.adultParticipants,
+      kidParticipants: payload.kidParticipants,
+      participants: payload.participants,
+      message: payload.message,
+      status: "requested"
+    };
+    await saveBooking(env, booking);
+
+    // Email Miya. If this fails, the request stays saved and an alert is queued.
+    try {
+      await sendReservationEmails(env, payload, reservationId);
+    } catch (error) {
+      await markEmailFailed(env, booking, error);
+      throw error;
+    }
 
     // The request was delivered, so count it toward the limits now.
     await recordRateLimit(env, ipLimitKey, RATE_LIMIT_WINDOW_SECONDS);
@@ -252,13 +286,18 @@ function normalizePhotoPermission(formData, adults, kids, bookerName) {
   return { confirmed, ...(soloAgeGroup ? { soloAgeGroup } : {}), participants };
 }
 
-function validateReservation(payload) {
-  if (!between(payload.name, 2, 80)) {
+function validateReservation(payload, sessions) {
+  if (!between(payload.name, 1, 80)) {
     return MESSAGES.name;
   }
 
   if (!payload.email && !payload.contact) {
     return MESSAGES.contact;
+  }
+
+  // "jane@gmail" looks like an email with a missing ending. Instagram handles start with "@".
+  if (!payload.email && /^[^\s@]+@[^\s@]*$/.test(payload.contact)) {
+    return MESSAGES.email;
   }
 
   if (payload.email && (!isEmailAddress(payload.email) || payload.email.length > 120)) {
@@ -277,7 +316,7 @@ function validateReservation(payload) {
     return MESSAGES.date;
   }
 
-  if (payload.classDate < todayDateValue()) {
+  if (payload.classDate < todayInOkinawa()) {
     return MESSAGES.pastDate;
   }
 
@@ -290,12 +329,12 @@ function validateReservation(payload) {
     return MESSAGES.time;
   }
 
-  const sessionAtRequestedTime = RESERVATION_SESSIONS.find((session) => {
+  const sessionAtRequestedTime = sessions.find((session) => {
     const time = session.endTime ? `${session.startTime}-${session.endTime}` : session.startTime;
     return session.date === payload.classDate && time === payload.preferredTime && session.status !== "cancelled";
   });
 
-  const dateBlocksOtherRequests = RESERVATION_SESSIONS.some((session) => (
+  const dateBlocksOtherRequests = sessions.some((session) => (
     session.date === payload.classDate &&
     session.status !== "cancelled" &&
     session.acceptsOtherTimes === false
@@ -310,7 +349,7 @@ function validateReservation(payload) {
   }
 
   if (payload.sessionId) {
-    const session = findReservationSession(payload.sessionId);
+    const session = sessions.find((item) => item.id === payload.sessionId) || null;
     if (!session || session.status === "cancelled") {
       return MESSAGES.classUnavailable;
     }
@@ -427,6 +466,17 @@ function hasSpamContent(payload) {
   return linkPattern.test(content) || promoPattern.test(content) || randomTokenPattern.test(content);
 }
 
+// Only accept verification results issued for this website.
+function isAllowedTurnstileHost(hostname, env) {
+  if (!hostname) return true; // older responses may omit it; Cloudflare still checked the token
+  if (String(env.TURNSTILE_SECRET_KEY || "").startsWith("1x0000")) return true; // Cloudflare test keys (local testing)
+  return hostname === "miyaspaints.com" ||
+    hostname === "www.miyaspaints.com" ||
+    hostname === "miyaspaints.pages.dev" ||
+    hostname.endsWith(".miyaspaints.pages.dev") ||
+    hostname === "localhost";
+}
+
 async function verifyTurnstile({ secret, token, ip }) {
   const response = await fetch(TURNSTILE_ENDPOINT, {
     method: "POST",
@@ -489,14 +539,16 @@ async function sha256(value) {
 async function sendReservationEmails(env, payload, reservationId) {
   const ownerSubject = `New Pinto Beetle reservation: ${payload.name} - ${payload.classDate}`;
   const customerSubject = "We received your Pinto Beetle message";
+  // Link for Miya to confirm the booking (adds the guests to the class's seat count).
+  const manageUrl = `https://miyaspaints.com/api/booking?id=${reservationId}&t=${await bookingToken(env, reservationId)}`;
 
   const ownerEmail = {
     from: env.RESEND_FROM_EMAIL,
     to: [env.RESERVATION_TO_EMAIL],
     ...(payload.email ? { reply_to: payload.email } : {}),
     subject: ownerSubject,
-    html: ownerEmailHtml(payload, reservationId),
-    text: ownerEmailText(payload, reservationId)
+    html: ownerEmailHtml(payload, reservationId, manageUrl),
+    text: ownerEmailText(payload, reservationId, manageUrl)
   };
 
   await sendEmail(env.RESEND_API_KEY, ownerEmail);
@@ -537,9 +589,14 @@ async function sendEmail(apiKey, email) {
   return response.json();
 }
 
-function ownerEmailHtml(payload, reservationId) {
+function ownerEmailHtml(payload, reservationId, manageUrl) {
+  const manageBlock = payload.sessionId
+    ? `<p style="margin:18px 0"><a href="${escapeHtml(manageUrl)}" style="background:#5c3a62;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block">Confirm this booking / 予約を確定する</a></p>
+       <p style="font-size:13px;color:#6b5b6e">Confirming adds ${escapeHtml(String(payload.participants))} guest(s) to this class's seat count on the website. / 確定すると、このクラスの残席数に反映されます。</p>`
+    : "";
   return emailShell(`
     <h1>New painting date inquiry</h1>
+    ${manageBlock}
     ${detailsTable(payload, reservationId)}
     <h2>${escapeHtml(PHOTO_PERMISSION_HEADING)}</h2>
     <ul>${photoPermissionLines(payload).map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
@@ -613,10 +670,11 @@ function emailShell(content) {
   `;
 }
 
-function ownerEmailText(payload, reservationId) {
+function ownerEmailText(payload, reservationId, manageUrl) {
   return [
     "New Pinto Beetle painting date inquiry",
     "",
+    ...(payload.sessionId ? [`Confirm this booking (updates the seat count): ${manageUrl}`, ""] : []),
     `Reservation ID: ${reservationId}`,
     `Name: ${payload.name}`,
     `Email: ${payload.email || "Not provided"}`,

@@ -1,12 +1,18 @@
 import { CLOSED_DATES } from "./closed-dates.js";
-import { HELD_CLASSES, RESERVATION_SESSIONS } from "./reservation-data.js";
+import { HELD_CLASSES } from "./reservation-data.js";
+import { sessionsWithLiveSeats, todayInOkinawa } from "../lib/bookings.js";
 
 export async function onRequestGet({ env }) {
+  const today = todayInOkinawa();
+  // Seat counts include bookings Miya has confirmed from her emails.
+  const sessions = await sessionsWithLiveSeats(env);
+
   return jsonResponse({
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || "",
-    closedDates: CLOSED_DATES,
+    // Only today and later are needed for booking.
+    closedDates: CLOSED_DATES.filter((closedDate) => closedDate.date >= today),
     heldClasses: HELD_CLASSES,
-    reservationSessions: RESERVATION_SESSIONS
+    reservationSessions: sessions.filter((session) => session.date >= today)
   });
 }
 
