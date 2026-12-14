@@ -7,6 +7,7 @@ const RATE_LIMIT_WINDOW_SECONDS = 300;
 const RATE_LIMIT_MAX_REQUESTS = 3;
 const EMAIL_RATE_LIMIT_WINDOW_SECONDS = 1800;
 const EMAIL_RATE_LIMIT_MAX_REQUESTS = 2;
+const PHOTO_PERMISSION_RETENTION_SECONDS = 60 * 60 * 24 * 365;
 const memoryRateLimit = new Map();
 const PHOTO_PERMISSION_LABELS = new Map([
   ["face-ok", "顔出しOK / Face included is OK"],
@@ -126,7 +127,10 @@ export async function onRequestPost({ request, env }) {
         selectedClass: payload.selectedClass,
         sessionId: payload.sessionId,
         photoPermission: payload.photoPermission
-      }));
+      }), {
+        // Keep each record for 1 year, then Cloudflare deletes it automatically.
+        expirationTtl: PHOTO_PERMISSION_RETENTION_SECONDS
+      });
     } catch (error) {
       console.error("Photo permission record could not be saved", reservationId, error);
     }
