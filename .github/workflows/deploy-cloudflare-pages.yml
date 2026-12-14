@@ -4,10 +4,11 @@ on:
   push:
     branches:
       - main
+      - speed-preview
   workflow_dispatch:
 
 concurrency:
-  group: cloudflare-pages-production
+  group: cloudflare-pages-${{ github.ref_name }}
   cancel-in-progress: true
 
 env:
@@ -55,8 +56,9 @@ jobs:
         run: |
           python -m pip install --quiet pillow
           python scripts/optimize-images.py dist/images
+          python scripts/responsive-images.py dist
 
       - name: Deploy to Cloudflare Pages
-        run: npx wrangler pages deploy dist --project-name=miyaspaints --branch=main --commit-dirty=false --install-skills=false
+        run: npx wrangler pages deploy dist --project-name=miyaspaints --branch=${{ github.ref_name }} --commit-dirty=false --install-skills=false
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

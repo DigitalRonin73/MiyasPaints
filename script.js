@@ -1,3 +1,19 @@
+// Smaller picture copies are made when the site publishes (scripts/optimize-images.py).
+// setPicture uses them when they exist and keeps the original as the backup.
+const PICTURE_SIZES = "auto, (max-width: 700px) 92vw, 600px";
+function setPicture(img, url, { sizes = PICTURE_SIZES, original = false } = {}) {
+  img.src = url || "";
+  img.removeAttribute("srcset");
+  img.removeAttribute("sizes");
+  const match = !original && /^\/?images\/([^?#]+)(\?[^#]*)?$/.exec(url || "");
+  const widths = match && window.IMG_VARIANTS && window.IMG_VARIANTS[match[1]];
+  if (widths && widths.length) {
+    const base = match[1].replace(/\.[^.]+$/, "");
+    img.srcset = widths.map((w) => `/images/${base}.w${w}.webp${match[2] || ""} ${w}w`).join(", ");
+    img.sizes = sizes;
+  }
+}
+
 // Edit all visible English/Japanese text in this translations object.
 const translations = {
   en: {
@@ -1483,9 +1499,9 @@ function createReservationSessionDetails(sessions) {
 
     if (session.artwork?.image) {
       const image = document.createElement("img");
-      image.src = session.artwork.image;
-      image.alt = localizedValue(session.artwork?.name) || dictionary.artworkComingSoon;
       image.loading = "lazy";
+      setPicture(image, session.artwork.image);
+      image.alt = localizedValue(session.artwork?.name) || dictionary.artworkComingSoon;
       card.append(image);
     }
 
@@ -1534,7 +1550,8 @@ function createReservationSessionDetails(sessions) {
       link.rel = "noopener";
       link.style.gridColumn = "1 / -1";
       const flyer = document.createElement("img");
-      flyer.src = session.flyer;
+      flyer.loading = "lazy";
+      setPicture(flyer, session.flyer);
       flyer.alt = `${localizedValue(session.artwork?.name)} — ${localizedReservationDate(session.date)} ${sessionTimeLabel(session)}`;
       flyer.loading = "lazy";
       [flyer.width, flyer.height] = session.flyerDimensions || [1024, 1280];
@@ -1564,9 +1581,9 @@ function createHeldClassDetails(classes) {
       const imageWrap = document.createElement("div");
       imageWrap.className = "held-class-photo";
       const image = document.createElement("img");
-      image.src = heldClass.image;
-      image.alt = localizedValue(heldClass.imageAlt) || localizedValue(heldClass.artwork?.name);
       image.loading = "lazy";
+      setPicture(image, heldClass.image);
+      image.alt = localizedValue(heldClass.imageAlt) || localizedValue(heldClass.artwork?.name);
       imageWrap.append(image);
 
       if (heldClass.imageType === "sample") {
@@ -2001,7 +2018,7 @@ function renderEventCard(card, event) {
   };
 
   if (image) {
-    image.src = event.image;
+    setPicture(image, event.image, { original: image.loading !== "lazy" });
     image.alt = localizedValue(event.imageAlt);
   }
 
@@ -2974,7 +2991,7 @@ function openPaintingModal(card) {
   const isPair = (card.dataset.categories || "").includes("pair") || paintingPairAvailable(originalTitle);
 
   lastModalTrigger = card;
-  paintingModalImage.src = image?.currentSrc || image?.src || "";
+  setPicture(paintingModalImage, image?.getAttribute("src") || "", { original: true }); // big view: full picture
   paintingModalImage.alt = image?.alt || title;
   paintingModalTitle.textContent = title;
   paintingModalTags.textContent = [difficulty, duration].filter(Boolean).join(" · ");
@@ -3721,7 +3738,8 @@ function renderChristmasSessions() {
     enlarge.className = "christmas-flyer-button";
     enlarge.setAttribute("aria-label", `${dictionary.christmasView}: ${localizedValue(session.artwork.name)}`);
     const image = document.createElement("img");
-    image.src = session.flyer;
+    image.loading = "lazy";
+    setPicture(image, session.flyer, { sizes: "auto, 360px" });
     image.alt = localizedValue(session.artwork.name);
     [image.width, image.height] = session.flyerDimensions || [1024, 1280];
     enlarge.append(image);
@@ -3829,7 +3847,7 @@ function renderChristmasPreview() {
   dialog.toggleAttribute("data-session-preview", Boolean(session));
   const image = dialog.querySelector("img");
   const title = session ? localizedValue(session.artwork.name) : card.querySelector("h4").textContent;
-  image.src = session ? session.flyer : card.querySelector("img").src;
+  setPicture(image, session ? session.flyer : card.querySelector("img").getAttribute("src"), { original: true }); // big view: full picture
   image.alt = session ? title : card.querySelector("img").alt;
   dialog.querySelector("h2").textContent = title;
   dialog.querySelector(".christmas-preview-description").textContent = session
