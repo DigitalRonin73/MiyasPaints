@@ -12,6 +12,10 @@
     {
       "binding": "RESERVATION_RATE_LIMIT_KV",
       "id": "ac79beed3ec743eba531f1114c5e2ea8"
+    },
+    {
+      "binding": "RESERVATION_PHOTO_PERMISSION_KV",
+      "id": "9210e1fee4f743d49a9b7dcbe4432fe5"
     }
   ]
 }

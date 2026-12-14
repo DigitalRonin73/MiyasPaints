@@ -59,7 +59,7 @@ Set these in Cloudflare Pages under **Settings > Environment variables**:
 - `TURNSTILE_SECRET_KEY`: Private Turnstile secret key.
 - `RESEND_API_KEY`: Resend API key.
 - `RESEND_FROM_EMAIL`: Verified Resend sender: `Pinto Beetle <reservations@send.miyaspaints.com>`.
-- `RESERVATION_TO_EMAIL`: Miyako's destination email address for new reservation requests: `hello.Pintobeetle@gmail.com`.
+- `RESERVATION_TO_EMAIL`: Miyako's destination email address for new booking messages: `hello.Pintobeetle@gmail.com`.
 
 Rate-limit binding:
 
@@ -88,3 +88,15 @@ npm run deploy
 GitHub Actions also deploys the site to Cloudflare Pages whenever `main` is updated. The workflow uses the `CLOUDFLARE_API_TOKEN` repository secret and deploys to the existing `miyaspaints` Pages project.
 
 The reservation form posts to the Cloudflare Pages Function at `/api/reservation`. The function validates the request, checks Turnstile, sends a formatted reservation email to Miyako, sends a confirmation email to the customer, and returns JSON success/error responses.
+
+### Reservation calendar management
+
+Edit `functions/api/reservation-data.js` to manage scheduled classes. Each entry supports:
+
+- `date`, `startTime`, and `endTime`
+- bilingual artwork name and optional image path
+- `capacity` and `bookedGuests`
+- `private: true` to block additional guests
+- `status: "open"`, `"full"`, or `"cancelled"`
+
+The calendar and reservation form read from this one file. Existing open classes lock the painting choice and limit the request to the remaining seats. Full and private sessions cannot be selected. Requests are still sent to Miya for manual availability confirmation; the site does not automatically confirm a booking or collect payment.
