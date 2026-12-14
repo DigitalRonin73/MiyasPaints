@@ -363,6 +363,8 @@ const translations = {
     formSuccess: "Thanks! Your message was sent. Miya will follow up soon.",
     formError: "Sorry, something went wrong. Please try again or message Miya on Instagram.",
     formVerificationError: "Please complete the verification and try again.",
+    formVerificationLoading: "The verification check is still loading. Please wait a moment, check the box, then press Send.",
+    formDateRequired: "Please choose a date from the calendar.",
     formClosedDateError: "Pinto Beetle is closed on {date}. Please choose another date.",
     closedDateNoticeTitle: "Closed",
     closedDateNoticeText: "Pinto Beetle is closed on {date}. Reservation requests are not accepted for this date.",
@@ -776,6 +778,8 @@ Sip & Paintに初めて参加したのは、10年ほど前、休暇で訪れた1
     formSuccess: "ありがとうございます。送信しました。Miyaよりご連絡いたします。",
     formError: "申し訳ありません。送信できませんでした。もう一度お試しいただくか、InstagramでMiyaへご連絡ください。",
     formVerificationError: "確認チェックを完了して、もう一度お試しください。",
+    formVerificationLoading: "確認チェックを読み込み中です。少し待ってからチェックを入れて、送信してください。",
+    formDateRequired: "カレンダーから日付を選んでください。",
     formClosedDateError: "{date}はPinto Beetleの休業日です。別の日をお選びください。",
     closedDateNoticeTitle: "Closed",
     closedDateNoticeText: "{date}はPinto Beetleの休業日のため、予約リクエストを受け付けていません。",
@@ -3104,7 +3108,12 @@ function getTurnstileToken() {
   return tokenInput ? tokenInput.value : "";
 }
 
-function waitForTurnstile() {
+const TURNSTILE_SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+let turnstileSiteKey = "";
+let turnstileLoadPromise = null;
+let turnstileFirstWaitDone = false;
+
+function waitForTurnstile(timeoutMs = 8000) {
   return new Promise((resolve) => {
     if (window.turnstile) {
       resolve(window.turnstile);
@@ -3113,7 +3122,7 @@ function waitForTurnstile() {
 
     const startedAt = Date.now();
     const interval = window.setInterval(() => {
-      if (window.turnstile || Date.now() - startedAt > 8000) {
+      if (window.turnstile || Date.now() - startedAt > timeoutMs) {
         window.clearInterval(interval);
         resolve(window.turnstile || null);
       }
@@ -3121,29 +3130,101 @@ function waitForTurnstile() {
   });
 }
 
+// Loads the Turnstile script again if the first load failed (slow or dropped connection).
+function loadTurnstileScript() {
+  if (window.turnstile) {
+    return Promise.resolve(window.turnstile);
+  }
+
+  if (!turnstileLoadPromise) {
+    turnstileLoadPromise = new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = TURNSTILE_SCRIPT_URL;
+      script.async = true;
+      script.onload = () => waitForTurnstile(5000).then(resolve);
+      script.onerror = () => resolve(null);
+      document.head.append(script);
+    }).then((turnstile) => {
+      if (!turnstile) {
+        turnstileLoadPromise = null; // allow another try later
+      }
+      return turnstile;
+    });
+  }
+
+  return turnstileLoadPromise;
+}
+
+// Shows the "Verify you are human" box. Safe to call more than once, even at the same time.
+let turnstileRenderPromise = null;
+function ensureTurnstileWidget() {
+  if (!turnstileRenderPromise) {
+    turnstileRenderPromise = renderTurnstileWidget().finally(() => {
+      turnstileRenderPromise = null;
+    });
+  }
+  return turnstileRenderPromise;
+}
+
+async function renderTurnstileWidget() {
+  if (!turnstileContainer || !turnstileSiteKey) {
+    return false;
+  }
+
+  if (turnstileWidgetId !== null) {
+    return true;
+  }
+
+  // Give the page's own script time to load once. After that, retry loading it right away.
+  const waitMs = turnstileFirstWaitDone ? 0 : 8000;
+  turnstileFirstWaitDone = true;
+  const turnstile = (await waitForTurnstile(waitMs)) || (await loadTurnstileScript());
+  if (!turnstile || turnstileWidgetId !== null) {
+    return turnstileWidgetId !== null;
+  }
+
+  turnstileWidgetId = turnstile.render(turnstileContainer, {
+    sitekey: turnstileSiteKey,
+    "refresh-expired": "auto",
+    "expired-callback": () => resetTurnstile(),
+    "timeout-callback": () => resetTurnstile()
+  });
+  return true;
+}
+
+async function fetchReservationConfig() {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch("/api/config", { cache: "no-store" });
+      if (response.ok) {
+        return await response.json();
+      }
+    } catch {
+      // Try again below.
+    }
+
+    await new Promise((resolve) => window.setTimeout(resolve, attempt * 1500));
+  }
+
+  return null;
+}
+
 async function setupTurnstile() {
   if (!turnstileContainer) {
     return;
   }
 
-  try {
-    const response = await fetch("/api/config", { cache: "no-store" });
-    const config = response.ok ? await response.json() : {};
-    applyReservationConfig(config);
-    selectLinkedReservationSession();
-    alignDirectReservationAnchor();
-    const turnstile = await waitForTurnstile();
-
-    if (!turnstile || !config.turnstileSiteKey) {
-      return;
-    }
-
-    turnstileWidgetId = turnstile.render(turnstileContainer, {
-      sitekey: config.turnstileSiteKey
-    });
-  } catch {
-    setFormStatus(translations[activeLanguage].formVerificationError, "error");
+  const config = await fetchReservationConfig();
+  if (!config) {
+    setFormStatus(translations[activeLanguage].formError, "error");
+    return;
   }
+
+  applyReservationConfig(config);
+  selectLinkedReservationSession();
+  alignDirectReservationAnchor();
+  turnstileSiteKey = config.turnstileSiteKey || "";
+  await ensureTurnstileWidget();
 }
 
 function closeMobileMenu() {
@@ -3369,7 +3450,21 @@ reservationForm.addEventListener("submit", async (event) => {
 
   validateParticipantCounts();
   validateContactMethod();
-  validateReservationDate();
+
+  // The date field is read-only (it uses the calendar), so the browser skips its
+  // "required" check. Check it here instead.
+  if (!classDateInput.value) {
+    setFormStatus(dictionary.formDateRequired, "error");
+    classDateInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    openReservationCalendar();
+    return;
+  }
+
+  if (!validateReservationDate()) {
+    classDateInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
   if (!reservationForm.checkValidity()) {
     reservationForm.reportValidity();
     return;
@@ -3380,7 +3475,15 @@ reservationForm.addEventListener("submit", async (event) => {
   formData.set("session-id", sessionIdInput.value);
   const turnstileToken = getTurnstileToken();
   if (!turnstileToken) {
-    setFormStatus(dictionary.formVerificationError, "error");
+    // If the check never appeared (slow or blocked connection), try to load it now.
+    turnstileContainer?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (turnstileWidgetId === null) {
+      setFormStatus(dictionary.formVerificationLoading, "info");
+      const widgetReady = await ensureTurnstileWidget();
+      setFormStatus(widgetReady ? dictionary.formVerificationError : dictionary.formVerificationLoading, "error");
+    } else {
+      setFormStatus(dictionary.formVerificationError, "error");
+    }
     return;
   }
 

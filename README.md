@@ -14,7 +14,7 @@ This repository contains the source files for Miya's painting website. The site 
 ├── styles.css
 ├── script.js
 ├── images/
-├── OPENCLAW.md
+├── AGENTS.md
 ├── package.json
 ├── README.md
 └── .gitignore
