@@ -471,6 +471,17 @@ export const CLOSED_DATES = [
       en: "Closed",
       ja: "Closed"
     }
+  },
+  {
+    date: "2027-01-31",
+    label: {
+      en: "January 31, 2027",
+      ja: "2027年1月31日"
+    },
+    reason: {
+      en: "Closed",
+      ja: "Closed"
+    }
   }
 ];
 
