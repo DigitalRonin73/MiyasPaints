@@ -14,6 +14,36 @@ const PHOTO_PERMISSION_LABELS = new Map([
   ["artwork-only", "作品のみOK / Artwork only"],
   ["no-use", "SNS・Web掲載NG / No social media or website use"]
 ]);
+// Customer-facing messages, in English and Japanese.
+const MESSAGES = {
+  success: "Thanks! Your message was sent. Miya will follow up soon. / ありがとうございます。送信しました。Miyaよりご連絡いたします。",
+  serverError: "Sorry, something went wrong. Please try again or message Miya on Instagram. / 申し訳ありません。送信できませんでした。もう一度お試しいただくか、InstagramでMiyaへご連絡ください。",
+  verificationRequired: "Please complete the verification check, then press Send again. / 確認チェックを完了してから、もう一度送信してください。",
+  verificationFailed: "The verification check expired. Please check the box again, then press Send. Your answers are still filled in. / 確認チェックの有効期限が切れました。もう一度チェックしてから送信してください。入力内容はそのまま残っています。",
+  tooManyIp: "Too many messages. Please wait a few minutes and try again. / 送信回数が多すぎます。数分待ってからもう一度お試しください。",
+  tooManyContact: "Too many messages from this contact. Please wait a while and try again. / この連絡先からの送信が多すぎます。しばらく待ってからもう一度お試しください。",
+  name: "Please enter your name. / お名前を入力してください。",
+  contact: "Please enter an email, Instagram ID, or phone number. / メール、Instagramアカウント、または電話番号を入力してください。",
+  email: "Please enter a valid email address. / 正しいメールアドレスを入力してください。",
+  contactLength: "Please shorten the phone or Instagram field. / 電話番号またはInstagramの欄を短くしてください。",
+  painting: "Please choose a painting. / 作品を選んでください。",
+  date: "Please choose a valid class date. / 正しい日付を選んでください。",
+  pastDate: "Please choose today or a future date. / 今日以降の日付を選んでください。",
+  time: "Please choose a preferred time. / 希望の時間帯を選んでください。",
+  useListedClass: "Please select the listed class for this date and time. / この日時は、表示されているクラスを選んでください。",
+  classUnavailable: "This class is no longer available. Please choose another time. / このクラスは受付を終了しました。別の時間をお選びください。",
+  privateClass: "This time is reserved for a private class. Please choose another time. / この時間は貸切クラスのため、別の時間をお選びください。",
+  classFull: "This class is full. Please choose another time. / このクラスは満席です。別の時間をお選びください。",
+  dateMismatch: "The selected class date does not match the class schedule. / 選択した日付がクラスの予定と一致しません。",
+  timeMismatch: "The selected class time does not match the class schedule. / 選択した時間がクラスの予定と一致しません。",
+  paintingLocked: "The painting for this class cannot be changed. / このクラスの作品は変更できません。",
+  seatsLeft: (count) => `Only ${count} seat(s) remain for this class. / このクラスの残席は${count}席です。`,
+  adults: "Please choose between 0 and 6 adults. / 大人は0〜6名で入力してください。",
+  kids: "Please choose between 0 and 6 kids. / 子どもは0〜6名で入力してください。",
+  participants: "Please choose between 1 and 6 total participants. / 参加人数は合計1〜6名で入力してください。",
+  messageLength: "Please shorten the message. / メッセージを短くしてください。",
+  spam: "Please remove website links from your message. / メッセージからWebサイトのリンクを削除してください。"
+};
 const PHOTO_PERMISSION_HEADING = "写真・動画のSNS掲載について / Photo & Video Permission";
 const PHOTO_PERMISSION_CONFIRMATION = "参加者の希望・未成年者の保護者同意を確認済み / Participant choices and guardian consent for any minors confirmed";
 
@@ -27,7 +57,7 @@ export async function onRequestPost({ request, env }) {
 
     const formData = await request.formData();
     if (cleanText(formData.get("website"))) {
-      return jsonResponse({ success: true, message: "Thanks! Your message was sent." });
+      return jsonResponse({ success: true, message: MESSAGES.success });
     }
 
     const payload = normalizeReservation(formData);
@@ -41,7 +71,7 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse(
         {
           success: false,
-          message: "Verification is required. Please complete the check and try again."
+          message: MESSAGES.verificationRequired
         },
         403
       );
@@ -57,59 +87,53 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse(
         {
           success: false,
-          message: "Verification failed. Please refresh the page and try again."
+          message: MESSAGES.verificationFailed
         },
         403
       );
     }
 
-    const rateLimit = await checkRateLimit({
-      env,
-      key: `reservation:ip:${ip || "unknown"}`,
-      maxRequests: RATE_LIMIT_MAX_REQUESTS,
-      windowSeconds: RATE_LIMIT_WINDOW_SECONDS
-    });
-    if (!rateLimit.allowed) {
-      return jsonResponse(
-        {
-          success: false,
-          message: "Too many messages. Please wait a few minutes and try again."
-        },
-        429
-      );
+    // Check limits first, but only count a request once it has actually been sent,
+    // so a temporary email error does not use up a customer's attempts.
+    const ipLimitKey = `reservation:ip:${ip || "unknown"}`;
+    const contactLimitKey = `reservation:contact:${await sha256(payload.email || payload.contact)}`;
+
+    if (!(await isUnderRateLimit(env, ipLimitKey, RATE_LIMIT_MAX_REQUESTS))) {
+      return jsonResponse({ success: false, message: MESSAGES.tooManyIp }, 429);
     }
 
-    const contactRateLimit = await checkRateLimit({
-      env,
-      key: `reservation:contact:${await sha256(payload.email || payload.contact)}`,
-      maxRequests: EMAIL_RATE_LIMIT_MAX_REQUESTS,
-      windowSeconds: EMAIL_RATE_LIMIT_WINDOW_SECONDS
-    });
-    if (!contactRateLimit.allowed) {
-      return jsonResponse(
-        {
-          success: false,
-          message: "Too many messages from this contact method. Please wait a while and try again."
-        },
-        429
-      );
+    if (!(await isUnderRateLimit(env, contactLimitKey, EMAIL_RATE_LIMIT_MAX_REQUESTS))) {
+      return jsonResponse({ success: false, message: MESSAGES.tooManyContact }, 429);
     }
 
     const reservationId = crypto.randomUUID();
-    await env.RESERVATION_PHOTO_PERMISSION_KV.put(reservationId, JSON.stringify({
-      reservationId,
-      recordedAt: new Date().toISOString(),
-      classDate: payload.classDate,
-      preferredTime: payload.preferredTime,
-      selectedClass: payload.selectedClass,
-      sessionId: payload.sessionId,
-      photoPermission: payload.photoPermission
-    }));
+
+    // Email Miya first. This is the step that matters most.
     await sendReservationEmails(env, payload, reservationId);
+
+    // The request was delivered, so count it toward the limits now.
+    await recordRateLimit(env, ipLimitKey, RATE_LIMIT_WINDOW_SECONDS);
+    await recordRateLimit(env, contactLimitKey, EMAIL_RATE_LIMIT_WINDOW_SECONDS);
+
+    // Save the photo permission record. If storage has a problem, the booking still
+    // succeeds because Miya already has the same details in her email.
+    try {
+      await env.RESERVATION_PHOTO_PERMISSION_KV.put(reservationId, JSON.stringify({
+        reservationId,
+        recordedAt: new Date().toISOString(),
+        classDate: payload.classDate,
+        preferredTime: payload.preferredTime,
+        selectedClass: payload.selectedClass,
+        sessionId: payload.sessionId,
+        photoPermission: payload.photoPermission
+      }));
+    } catch (error) {
+      console.error("Photo permission record could not be saved", reservationId, error);
+    }
 
     return jsonResponse({
       success: true,
-      message: "Thanks! Your message was sent. Miya will follow up soon.",
+      message: MESSAGES.success,
       reservationId
     });
   } catch (error) {
@@ -117,7 +141,7 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse(
       {
         success: false,
-        message: "Sorry, something went wrong. Please try again or message Miya on Instagram."
+        message: MESSAGES.serverError
       },
       500
     );
@@ -226,31 +250,31 @@ function normalizePhotoPermission(formData, adults, kids, bookerName) {
 
 function validateReservation(payload) {
   if (!between(payload.name, 2, 80)) {
-    return "Please enter your name.";
+    return MESSAGES.name;
   }
 
   if (!payload.email && !payload.contact) {
-    return "Please enter an email, Instagram ID, or phone number.";
+    return MESSAGES.contact;
   }
 
   if (payload.email && (!isEmailAddress(payload.email) || payload.email.length > 120)) {
-    return "Please enter a valid email address.";
+    return MESSAGES.email;
   }
 
   if (payload.contact.length > 120) {
-    return "Please shorten the phone or Instagram field.";
+    return MESSAGES.contactLength;
   }
 
   if (!between(payload.selectedClass, 1, 140)) {
-    return "Please choose a painting.";
+    return MESSAGES.painting;
   }
 
   if (!isValidDateValue(payload.classDate)) {
-    return "Please choose a valid class date.";
+    return MESSAGES.date;
   }
 
   if (payload.classDate < todayDateValue()) {
-    return "Please choose today or a future date.";
+    return MESSAGES.pastDate;
   }
 
   const closedDate = findClosedDate(payload.classDate);
@@ -259,7 +283,7 @@ function validateReservation(payload) {
   }
 
   if (!between(payload.preferredTime, 1, 80)) {
-    return "Please choose a preferred time.";
+    return MESSAGES.time;
   }
 
   const sessionAtRequestedTime = RESERVATION_SESSIONS.find((session) => {
@@ -278,48 +302,48 @@ function validateReservation(payload) {
   }
 
   if (sessionAtRequestedTime && payload.sessionId !== sessionAtRequestedTime.id) {
-    return "Please select the listed class for this date and time.";
+    return MESSAGES.useListedClass;
   }
 
   if (payload.sessionId) {
     const session = findReservationSession(payload.sessionId);
     if (!session || session.status === "cancelled") {
-      return "This class is no longer available. Please choose another time.";
+      return MESSAGES.classUnavailable;
     }
     if (session.private) {
-      return "This time is reserved for a private class. Please choose another time.";
+      return MESSAGES.privateClass;
     }
     if (session.status === "full" || remainingSeats(session) < 1) {
-      return "This class is full. Please choose another time.";
+      return MESSAGES.classFull;
     }
     if (payload.classDate !== session.date) {
-      return "The selected class date does not match the class schedule.";
+      return MESSAGES.dateMismatch;
     }
     const expectedTime = session.endTime
       ? `${session.startTime}-${session.endTime}`
       : session.startTime;
     if (payload.preferredTime !== expectedTime) {
-      return "The selected class time does not match the class schedule.";
+      return MESSAGES.timeMismatch;
     }
     const validArtworkNames = Object.values(session.artwork?.name || {}).map(cleanText);
     if (!validArtworkNames.includes(payload.selectedClass)) {
-      return "The painting for this class cannot be changed.";
+      return MESSAGES.paintingLocked;
     }
     if (payload.participants > remainingSeats(session)) {
-      return `Only ${remainingSeats(session)} seat(s) remain for this class.`;
+      return MESSAGES.seatsLeft(remainingSeats(session));
     }
   }
 
   if (!Number.isInteger(payload.adultParticipants) || payload.adultParticipants < 0 || payload.adultParticipants > 6) {
-    return "Please choose between 0 and 6 adults.";
+    return MESSAGES.adults;
   }
 
   if (!Number.isInteger(payload.kidParticipants) || payload.kidParticipants < 0 || payload.kidParticipants > 6) {
-    return "Please choose between 0 and 6 kids.";
+    return MESSAGES.kids;
   }
 
   if (!Number.isInteger(payload.participants) || payload.participants < 1 || payload.participants > 6) {
-    return "Please choose between 1 and 6 total participants.";
+    return MESSAGES.participants;
   }
 
   if (!payload.photoPermission) {
@@ -327,11 +351,11 @@ function validateReservation(payload) {
   }
 
   if (payload.message.length > 1000) {
-    return "Please shorten the message.";
+    return MESSAGES.messageLength;
   }
 
   if (hasSpamContent(payload)) {
-    return "Please remove links or promotional content from your message.";
+    return MESSAGES.spam;
   }
 
   return "";
@@ -380,22 +404,23 @@ function isValidDateValue(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+// Light spam check. Turnstile and the hidden honeypot field already block bots,
+// so this only catches obvious link spam. The name field is not checked, so names
+// like "Seo" are never blocked, and email addresses in a message are allowed.
 function hasSpamContent(payload) {
-  const content = [
-    payload.name,
-    payload.selectedClass,
-    payload.message
-  ].join(" ").toLowerCase();
-  const urlPattern = /\b(?:https?:\/\/|www\.|[a-z0-9-]+\.(?:com|net|org|info|biz|ru|cn|xyz|top|site|online|shop|click|link)\b)/i;
-  const promotionalPattern = /\b(?:seo|backlink|casino|crypto|bitcoin|forex|loan|viagra|pharmacy|telegram|whatsapp|investment opportunity|guest post)\b/i;
+  const content = `${payload.selectedClass} ${payload.message}`;
 
-  if (urlPattern.test(content) || promotionalPattern.test(content)) {
-    return true;
-  }
+  // Real web links only (http://, https://, www.).
+  const linkPattern = /\b(?:https?:\/\/|www\.)/i;
 
-  const compactMessage = payload.message.replace(/[^a-z0-9]/gi, "");
-  const hasLongRandomToken = /[a-z0-9]{36,}/i.test(compactMessage);
-  return hasLongRandomToken && payload.message.length < 220;
+  // Clear spam phrases only. Everyday words like whatsapp, loan, and seo are allowed.
+  const promoPattern = /\b(?:backlinks?|casino|viagra|guest post|investment opportunity)\b/i;
+
+  // One unbroken 40+ character string. Spaces are NOT removed first, so normal
+  // sentences never match.
+  const randomTokenPattern = /\b[a-z0-9]{40,}\b/i;
+
+  return linkPattern.test(content) || promoPattern.test(content) || randomTokenPattern.test(content);
 }
 
 async function verifyTurnstile({ secret, token, ip }) {
@@ -419,35 +444,36 @@ async function verifyTurnstile({ secret, token, ip }) {
   return response.json();
 }
 
-async function checkRateLimit({ env, key, maxRequests, windowSeconds }) {
+// Returns true when this key has room for another request.
+async function isUnderRateLimit(env, key, maxRequests) {
   if (env.RESERVATION_RATE_LIMIT_KV) {
     const current = Number((await env.RESERVATION_RATE_LIMIT_KV.get(key)) || "0");
-    if (current >= maxRequests) {
-      return { allowed: false };
+    return current < maxRequests;
+  }
+
+  const existing = memoryRateLimit.get(key);
+  return !existing || existing.expiresAt <= Date.now() || existing.count < maxRequests;
+}
+
+// Counts one delivered request. A failure here never blocks a booking.
+async function recordRateLimit(env, key, windowSeconds) {
+  try {
+    if (env.RESERVATION_RATE_LIMIT_KV) {
+      const current = Number((await env.RESERVATION_RATE_LIMIT_KV.get(key)) || "0");
+      await env.RESERVATION_RATE_LIMIT_KV.put(key, String(current + 1), { expirationTtl: windowSeconds });
+      return;
     }
 
-    await env.RESERVATION_RATE_LIMIT_KV.put(key, String(current + 1), {
-      expirationTtl: windowSeconds
-    });
-    return { allowed: true };
+    const now = Date.now();
+    const existing = memoryRateLimit.get(key);
+    if (!existing || existing.expiresAt <= now) {
+      memoryRateLimit.set(key, { count: 1, expiresAt: now + windowSeconds * 1000 });
+    } else {
+      existing.count += 1;
+    }
+  } catch (error) {
+    console.error("Rate limit could not be recorded", error);
   }
-
-  const now = Date.now();
-  const existing = memoryRateLimit.get(key);
-  if (!existing || existing.expiresAt <= now) {
-    memoryRateLimit.set(key, {
-      count: 1,
-      expiresAt: now + windowSeconds * 1000
-    });
-    return { allowed: true };
-  }
-
-  if (existing.count >= maxRequests) {
-    return { allowed: false };
-  }
-
-  existing.count += 1;
-  return { allowed: true };
 }
 
 async function sha256(value) {
