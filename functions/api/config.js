@@ -5,7 +5,7 @@ import { sessionsWithLiveSeats, todayInOkinawa } from "../lib/bookings.js";
 export async function onRequestGet({ env }) {
   const today = todayInOkinawa();
   // Seat counts include bookings Miya has confirmed from her emails.
-  const sessions = await sessionsWithLiveSeats(env);
+  const sessions = await sessionsWithLiveSeats(env, { cacheTtl: 60 });
 
   return jsonResponse({
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || "",

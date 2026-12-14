@@ -57,12 +57,14 @@ export async function markEmailFailed(env, booking, error) {
 }
 
 // Confirmed guests per scheduled class.
-export async function confirmedSeatsBySession(env) {
+// cacheTtl lets Cloudflare keep a nearby copy for faster page loads (used by the booking page settings).
+// Booking checks call this without cacheTtl so they always use the latest seat count.
+export async function confirmedSeatsBySession(env, { cacheTtl } = {}) {
   const result = {};
   if (!env.BOOKINGS_KV) return result;
   await Promise.all(RESERVATION_SESSIONS.map(async (session) => {
     try {
-      const raw = await env.BOOKINGS_KV.get(`seats:${session.id}`);
+      const raw = await env.BOOKINGS_KV.get(`seats:${session.id}`, cacheTtl ? { cacheTtl } : undefined);
       const map = raw ? JSON.parse(raw) : {};
       result[session.id] = Object.values(map).reduce((sum, guests) => sum + Number(guests || 0), 0);
     } catch {
@@ -73,8 +75,8 @@ export async function confirmedSeatsBySession(env) {
 }
 
 // Scheduled classes with confirmed online bookings added to the hand-entered count.
-export async function sessionsWithLiveSeats(env) {
-  const confirmed = await confirmedSeatsBySession(env);
+export async function sessionsWithLiveSeats(env, options) {
+  const confirmed = await confirmedSeatsBySession(env, options);
   return RESERVATION_SESSIONS.map((session) => ({
     ...session,
     bookedGuests: Number(session.bookedGuests || 0) + (confirmed[session.id] || 0)

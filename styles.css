@@ -14314,10 +14314,10 @@ html[lang="ja"] .pumpkin-experience-copy h2 {
    wider spacing between review dots so they are easier to tap,
    and styles for the new email hint text.
    ------------------------------------------------------------------ */
-#host-profile-title { color: #646a2c; }
-.quick-info .script-kicker { color: #6a556b; }
-.gallery-filter.is-active { background: #5f7350; }
-.pricing-row-subtitle { color: #6b5871; }
+#host-profile-title { color: #646a2c !important; }
+.quick-info .script-kicker { color: #6a556b !important; }
+.gallery-filter.is-active { background: #5f7350 !important; }
+.pricing-row-subtitle { color: #6b5871 !important; }
 .testimonial-dots { gap: 16px; }
 
 .form-contact-hint {
