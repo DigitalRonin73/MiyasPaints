@@ -207,6 +207,7 @@ const translations = {
     calendarAvailable: "New requests",
     calendarJoinable: "Spots available",
     calendarFull: "Full",
+    fullDateMessage: "{date} is fully booked. Please choose another date.",
     calendarPrivate: "Private",
     calendarClose: "Closed",
     calendarHeld: "Class held",
@@ -626,6 +627,7 @@ Sip & Paintに初めて参加したのは、10年ほど前、休暇で訪れた1
     calendarAvailable: "新規リクエスト可",
     calendarJoinable: "空きあり",
     calendarFull: "満席",
+    fullDateMessage: "{date}は満席です。別の日をお選びください。",
     calendarPrivate: "Private",
     calendarClose: "Closed",
     calendarHeld: "開催済み",
@@ -1145,6 +1147,10 @@ function formatClosedDateLabel(closedDate) {
   return [dateLabel, reason].filter(Boolean).join(" - ");
 }
 
+function fullDateMessage(closedDate, dictionary) {
+  return dictionary.fullDateMessage.replace("{date}", localizedValue(closedDate.label));
+}
+
 function renderClosedDateNotice(closedDate) {
   if (!closedDateNotice || !closedDate) {
     return;
@@ -1153,8 +1159,11 @@ function renderClosedDateNotice(closedDate) {
   const dictionary = translations[activeLanguage] || translations.en;
   const dateLabel = formatClosedDateLabel(closedDate);
 
-  closedDateNoticeTitle.textContent = dictionary.closedDateNoticeTitle;
-  closedDateNoticeMessage.textContent = dictionary.closedDateNoticeText.replace("{date}", dateLabel);
+  const isFull = closedDate.status === "full";
+  closedDateNoticeTitle.textContent = isFull ? dictionary.calendarFull : dictionary.closedDateNoticeTitle;
+  closedDateNoticeMessage.textContent = isFull
+    ? fullDateMessage(closedDate, dictionary)
+    : dictionary.closedDateNoticeText.replace("{date}", dateLabel);
   closedDateNotice.hidden = false;
 }
 
@@ -1703,11 +1712,14 @@ function renderReservationCalendar() {
     button.append(number);
 
     if (isClosed) {
+      const isFull = closedDate.status === "full";
       const label = document.createElement("small");
-      label.textContent = dictionary.calendarClose;
+      label.textContent = isFull ? dictionary.calendarFull : dictionary.calendarClose;
       button.append(label);
-      button.classList.add("is-closed");
-      button.title = dictionary.formClosedDateError.replace("{date}", formatClosedDateLabel(closedDate));
+      button.classList.add(isFull ? "is-booked" : "is-closed");
+      button.title = isFull
+        ? fullDateMessage(closedDate, dictionary)
+        : dictionary.formClosedDateError.replace("{date}", formatClosedDateLabel(closedDate));
     } else if (isHeld) {
       const label = document.createElement("small");
       label.textContent = dictionary.calendarHeld;
@@ -1797,7 +1809,9 @@ function validateReservationDate({ showMessage = true } = {}) {
   }
 
   const dictionary = translations[activeLanguage] || translations.en;
-  const message = dictionary.formClosedDateError.replace("{date}", formatClosedDateLabel(closedDate));
+  const message = closedDate.status === "full"
+    ? fullDateMessage(closedDate, dictionary)
+    : dictionary.formClosedDateError.replace("{date}", formatClosedDateLabel(closedDate));
 
   activeClosedDateNotice = closedDate;
   classDateInput.setCustomValidity(message);

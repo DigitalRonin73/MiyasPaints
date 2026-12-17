@@ -322,6 +322,9 @@ function validateReservation(payload, sessions) {
 
   const closedDate = findClosedDate(payload.classDate);
   if (closedDate) {
+    if (closedDate.status === "full") {
+      return "This date is fully booked. Please choose another date. / この日は満席のため、別の日をお選びください。";
+    }
     return `Pinto Beetle is closed on ${closedDate.label.en}. Please choose another date. / ${closedDate.label.ja}は休業日のため、別の日をお選びください。`;
   }
 

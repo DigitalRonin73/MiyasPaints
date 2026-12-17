@@ -352,6 +352,18 @@ export const CLOSED_DATES = [
     }
   },
   {
+    date: "2026-12-29",
+    status: "full",
+    label: {
+      en: "December 29, 2026",
+      ja: "2026年12月29日"
+    },
+    reason: {
+      en: "Full",
+      ja: "満席"
+    }
+  },
+  {
     date: "2026-12-31",
     label: {
       en: "December 31, 2026",
