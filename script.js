@@ -3753,7 +3753,8 @@ function renderChristmasSessions() {
     enlarge.setAttribute("aria-label", `${dictionary.christmasView}: ${localizedValue(session.artwork.name)}`);
     const image = document.createElement("img");
     image.loading = "lazy";
-    setPicture(image, session.flyer, { sizes: "auto, 360px" });
+    // Keep the natural flyer height on mobile. sizes="auto" imposes a 150px fallback height.
+    setPicture(image, session.flyer, { sizes: "(max-width: 767px) min(75vw, 330px), 360px" });
     image.alt = localizedValue(session.artwork.name);
     [image.width, image.height] = session.flyerDimensions || [1024, 1280];
     enlarge.append(image);
