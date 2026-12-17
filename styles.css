@@ -14121,7 +14121,7 @@ html[lang="ja"] .pumpkin-experience-copy h2 {
   .christmas-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .christmas-track::-webkit-scrollbar { display: none; }
   .christmas-session-card { flex: 0 0 100%; scroll-snap-align: start; }
-  #classes .christmas-flyer-button { padding-inline: 12.5%; }
+  #classes .christmas-flyer-button { padding-inline: 2%; }
   #classes .christmas-flyer-button img { aspect-ratio: auto; }
   .christmas-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; }
   .christmas-session-copy { padding: 14px 12px; }
