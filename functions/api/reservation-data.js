@@ -39,25 +39,6 @@ export const RESERVATION_SESSIONS = [
     bookedGuests: 2,
     private: false,
     status: "open"
-  },
-  {
-    id: "2026-12-19-1300-under-the-sea-pair",
-    date: "2026-12-19",
-    startTime: "13:00",
-    artwork: {
-      name: { en: "Under the Sea – Pair Painting", ja: "Under the Sea – Pair Painting" },
-      image: "/images/under-the-sea-for-pair-paint-design.jpg?v=20260716-01"
-    },
-    flyer: "/images/under-the-sea-dec-19-2026-flyer.jpg",
-    flyerDimensions: [1254, 1254],
-    description: {
-      ja: "2枚のキャンバスをつなげて、ひとつの海の世界を完成させよう！\n親子やお友達、カップルで楽しむペアペインティング。初めての方も大歓迎です。",
-      en: "Create a beautiful underwater world together with two canvases!\nPerfect for families, friends, and couples. Beginners are welcome!"
-    },
-    capacity: 6,
-    bookedGuests: 2,
-    private: false,
-    status: "open"
   }
 ];
 
