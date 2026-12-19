@@ -1773,7 +1773,7 @@ function renderReservationCalendar() {
     const notice = document.createElement("p");
     notice.className = "reservation-date-picker-break";
     notice.lang = "en";
-    notice.textContent = "🎄 Christmas Break · Dec 22–27";
+    notice.textContent = "🎄 Christmas Break · Dec 22–28";
     calendar.append(notice);
   }
   if (

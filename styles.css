@@ -1865,7 +1865,8 @@ details p {
   [data-date="2026-12-24"],
   [data-date="2026-12-25"],
   [data-date="2026-12-26"],
-  [data-date="2026-12-27"]
+  [data-date="2026-12-27"],
+  [data-date="2026-12-28"]
 ) {
   position: relative;
   overflow: hidden;
@@ -1877,7 +1878,8 @@ details p {
   [data-date="2026-12-24"],
   [data-date="2026-12-25"],
   [data-date="2026-12-26"],
-  [data-date="2026-12-27"]
+  [data-date="2026-12-27"],
+  [data-date="2026-12-28"]
 )::before {
   content: "";
   position: absolute;
