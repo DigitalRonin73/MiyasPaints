@@ -14082,14 +14082,15 @@ html[lang="ja"] .pumpkin-experience-copy h2 {
 .christmas-dots button::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #c9bdd0; }
 .christmas-dots button[aria-current="true"]::after { background: #674071; width: 11px; height: 11px; }
 .christmas-position { font-size: .8rem; color: #674071; }
-#christmas-paintings,
-#new-year-paintings { max-width: 860px; }
+#christmas-paintings { max-width: 860px; }
+#new-year-paintings { max-width: 1120px; }
 #christmas-paintings .painting-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 #new-year-paintings .painting-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
 #christmas-paintings .painting-collection-card,
 #new-year-paintings .painting-collection-card { cursor: zoom-in; }
 #christmas-paintings .painting-collection-card img { width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; }
-#new-year-paintings .painting-collection-card img { display: block; width: 100%; aspect-ratio: auto; height: auto; object-fit: contain; }
+#new-year-paintings .painting-collection-card img { object-position: center; }
+#new-year-paintings .button { max-width: 100%; white-space: normal; text-wrap: balance; }
 #christmas-paintings figcaption,
 #new-year-paintings figcaption { padding: 12px; }
 #christmas-paintings h4 { font-size: clamp(.88rem, 2.4vw, 1.1rem); margin: 0; }
@@ -14123,6 +14124,7 @@ html[lang="ja"] .pumpkin-experience-copy h2 {
   }
 }
 @media (max-width: 767px) {
+  #new-year-paintings .painting-collection-card img { aspect-ratio: auto; }
   .christmas-carousel { max-width: 440px; margin-inline: auto; }
   .christmas-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .christmas-track::-webkit-scrollbar { display: none; }
