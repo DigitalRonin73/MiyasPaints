@@ -14085,7 +14085,7 @@ html[lang="ja"] .pumpkin-experience-copy h2 {
 #christmas-paintings,
 #new-year-paintings { max-width: 860px; }
 #christmas-paintings .painting-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-#new-year-paintings .painting-collection-grid { grid-template-columns: minmax(0, 420px); justify-content: center; gap: 14px; }
+#new-year-paintings .painting-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 #christmas-paintings .painting-collection-card,
 #new-year-paintings .painting-collection-card { cursor: zoom-in; }
 #christmas-paintings .painting-collection-card img,
