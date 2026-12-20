@@ -14085,15 +14085,15 @@ html[lang="ja"] .pumpkin-experience-copy h2 {
 #christmas-paintings,
 #new-year-paintings { max-width: 860px; }
 #christmas-paintings .painting-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-#new-year-paintings .painting-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#new-year-paintings .painting-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
 #christmas-paintings .painting-collection-card,
 #new-year-paintings .painting-collection-card { cursor: zoom-in; }
-#christmas-paintings .painting-collection-card img,
-#new-year-paintings .painting-collection-card img { width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; }
+#christmas-paintings .painting-collection-card img { width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; }
+#new-year-paintings .painting-collection-card img { display: block; width: 100%; aspect-ratio: auto; height: auto; object-fit: contain; }
 #christmas-paintings figcaption,
 #new-year-paintings figcaption { padding: 12px; }
-#christmas-paintings h4,
-#new-year-paintings h4 { font-size: clamp(.88rem, 2.4vw, 1.1rem); margin: 0; }
+#christmas-paintings h4 { font-size: clamp(.88rem, 2.4vw, 1.1rem); margin: 0; }
+#new-year-paintings h4 { font-size: 1rem; line-height: 1.4; margin: 0; text-align: center; text-wrap: balance; }
 #christmas-paintings figcaption > p:not(.painting-collection-credit),
 #new-year-paintings figcaption > p:not(.painting-collection-credit) { display: none; }
 #christmas-paintings .painting-collection-credit { font-size: .7rem; line-height: 1.4; margin-top: 6px; }
