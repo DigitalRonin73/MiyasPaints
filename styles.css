@@ -14124,7 +14124,9 @@ html[lang="ja"] .pumpkin-experience-copy h2 {
   }
 }
 @media (max-width: 767px) {
-  #new-year-paintings .painting-collection-card img { aspect-ratio: auto; }
+  /* Published images use sizes="auto", so reserve the canvas ratios explicitly. */
+  #new-year-paintings #little-lamb-new-year-dream img { aspect-ratio: 1 / 1; }
+  #new-year-paintings #happy-new-year-sheep img { aspect-ratio: 3 / 4; }
   .christmas-carousel { max-width: 440px; margin-inline: auto; }
   .christmas-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .christmas-track::-webkit-scrollbar { display: none; }
