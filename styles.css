@@ -12533,6 +12533,10 @@ main > .hero {
   object-position: center 52% !important;
 }
 
+#past-events-gallery .gallery-grid img.gallery-christmas-art {
+  object-position: center 55% !important;
+}
+
 #past-events-gallery .gallery-grid img.gallery-family-sunset-together {
   object-position: center 62% !important;
 }
