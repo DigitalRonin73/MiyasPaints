@@ -213,6 +213,7 @@ const translations = {
     calendarClose: "Closed",
     calendarHeld: "Class held",
     samplePainting: "Sample painting",
+    christmasBreak: "🎄 Christmas Break · Dec 22–28",
     newYearBreak: "🎍 New Year Break · Dec 31–Jan 6",
     classBooked: "{count} booked",
     classCapacity: "Capacity {capacity} · {remaining} seats left",
@@ -631,9 +632,10 @@ Sip & Paintに初めて参加したのは、10年ほど前、休暇で訪れた1
     calendarFull: "満席",
     fullDateMessage: "{date}は満席です。別の日をお選びください。",
     calendarPrivate: "Private",
-    calendarClose: "Closed",
+    calendarClose: "休業",
     calendarHeld: "開催済み",
     samplePainting: "見本作品",
+    christmasBreak: "🎄 クリスマス休業 · 12月22日〜28日",
     newYearBreak: "🎍 年末年始休業 · 12月31日〜1月6日",
     classBooked: "{count}名予約済み",
     classCapacity: "定員{capacity}名・残り{remaining}席",
@@ -819,7 +821,7 @@ Sip & Paintに初めて参加したのは、10年ほど前、休暇で訪れた1
     formVerificationLoading: "確認チェックを読み込み中です。少し待ってからチェックを入れて、送信してください。",
     formDateRequired: "カレンダーから日付を選んでください。",
     formClosedDateError: "{date}はPinto Beetleの休業日です。別の日をお選びください。",
-    closedDateNoticeTitle: "Closed",
+    closedDateNoticeTitle: "休業",
     closedDateNoticeText: "{date}はPinto Beetleの休業日のため、予約リクエストを受け付けていません。",
     contactEyebrow: "お問い合わせ",
     contactTitle: "お問い合わせはこちら",
@@ -1774,8 +1776,7 @@ function renderReservationCalendar() {
   if (monthDate.getFullYear() === 2026 && monthDate.getMonth() === 11) {
     const notice = document.createElement("p");
     notice.className = "reservation-date-picker-break";
-    notice.lang = "en";
-    notice.textContent = "🎄 Christmas Break · Dec 22–28";
+    notice.textContent = dictionary.christmasBreak;
     calendar.append(notice);
   }
   if (

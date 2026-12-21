@@ -25,22 +25,22 @@ export const HELD_CLASSES = [
   }
 ];
 
-export const RESERVATION_SESSIONS = [
-  {
-    id: "2026-11-26-1000-artwork-tbd",
-    date: "2026-11-26",
-    startTime: "10:00",
-    endTime: "12:30",
-    artwork: {
-      name: { en: "Painting TBD", ja: "作品未定" },
-      image: ""
-    },
-    capacity: 6,
-    bookedGuests: 2,
-    private: false,
-    status: "open"
-  }
-];
+// Upcoming classes. Add each class between the [ ] below, copying this example:
+//   {
+//     id: "2027-01-16-1000-sunset-paradise",
+//     date: "2027-01-16",
+//     startTime: "10:00",
+//     endTime: "12:30",
+//     artwork: {
+//       name: { en: "Sunset Paradise", ja: "Sunset Paradise" },
+//       image: ""
+//     },
+//     capacity: 6,
+//     bookedGuests: 0,
+//     private: false,
+//     status: "open"
+//   }
+export const RESERVATION_SESSIONS = [];
 
 export function findReservationSession(sessionId) {
   return RESERVATION_SESSIONS.find((session) => session.id === sessionId) || null;

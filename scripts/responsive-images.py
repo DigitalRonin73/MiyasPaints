@@ -6,6 +6,8 @@ backup: browsers that cannot use a copy still show the original.
 
 - index.html: pictures that load later (loading="lazy") get a srcset, so each screen
   downloads a copy close to the size it actually shows.
+- index.html: pictures needed right away (and the banner preload) use the largest WebP copy,
+  the same file styles.css uses, so nothing is downloaded twice.
 - index.html: the list of copies is added for script.js (pictures added by code).
 - styles.css: background pictures get a WebP copy, with the original kept first as a backup.
 
@@ -40,6 +42,10 @@ def srcset_for(name, query, widths):
     return ", ".join(f"/images/{base}.w{w}.webp{query} {w}w" for w in widths)
 
 
+def largest_copy(name, query, variants):
+    return f"/images/{os.path.splitext(name)[0]}.w{max(variants[name])}.webp{query}"
+
+
 def sizes_for(html, position):
     before = html[max(0, position - 2500):position]
     best, best_at = DEFAULT_SIZES, -1
@@ -52,7 +58,6 @@ def sizes_for(html, position):
 
 def rewrite_html(path, variants):
     html = open(path, encoding="utf-8").read()
-    eager = set()
     changed = 0
 
     def replace(match):
@@ -62,16 +67,26 @@ def rewrite_html(path, variants):
         name, query = split_image_url(src.group(1) if src else "")
         if not name:
             return tag
-        if 'loading="lazy"' not in tag:
-            eager.add(name)  # pictures needed right away are left exactly as they are
-            return tag
         if name not in variants or "srcset=" in tag:
             return tag
         changed += 1
+        if 'loading="lazy"' not in tag:
+            # Needed right away: always the largest copy, to match the banner in styles.css.
+            # "1x" (not a width) keeps the picture's size on the page the same as the original.
+            return tag[:-1].rstrip("/").rstrip() + f' srcset="{largest_copy(name, query, variants)} 1x">'
         extra = f' srcset="{srcset_for(name, query, variants[name])}" sizes="{sizes_for(html, match.start())}"'
         return tag[:-1].rstrip("/").rstrip() + extra + ">"
 
+    def replace_preload(match):
+        tag = match.group(0)
+        href = re.search(r'\shref="([^"]*)"', tag)
+        name, query = split_image_url(href.group(1) if href else "")
+        if 'rel="preload"' not in tag or name not in variants:
+            return tag
+        return tag.replace(href.group(0), f' href="{largest_copy(name, query, variants)}" type="image/webp"')
+
     html = re.sub(r"<img\b[^>]*>", replace, html)
+    html = re.sub(r"<link\b[^>]*>", replace_preload, html)
 
     marker = re.search(r'<script[^>]*\ssrc="/?script\.js', html)
     if marker:
@@ -82,10 +97,9 @@ def rewrite_html(path, variants):
 
     open(path, "w", encoding="utf-8").write(html)
     print(f"{path}: added smaller copies to {changed} pictures")
-    return eager
 
 
-def rewrite_css(path, variants, skip):
+def rewrite_css(path, variants):
     css = open(path, encoding="utf-8").read()
     changed = 0
     url_pattern = re.compile(r'url\(\s*(["\']?)([^"\')]+)\1\s*\)')
@@ -93,7 +107,7 @@ def rewrite_css(path, variants, skip):
 
     def swap_url(match):
         name, query = split_image_url(match.group(2))
-        if not name or name not in variants or name in skip:
+        if not name or name not in variants:
             return match.group(0)
         largest = max(variants[name])
         kind = "image/png" if name.lower().endswith(".png") else "image/jpeg"
@@ -112,6 +126,16 @@ def rewrite_css(path, variants, skip):
         return f"{prop}{value}; {prop}{new_value};"
 
     css = declaration.sub(replace, css)
+
+    # The top banner picture is set as --hero-photo; the last one in the file is the one used.
+    # Browsers that do not understand image-set keep the original.
+    hero = re.findall(r'--hero-photo\s*:\s*([^;{}]+);', css)
+    if hero:
+        copy = url_pattern.sub(swap_url, hero[-1])
+        if copy != hero[-1]:
+            changed += 1
+            css += ('\n@supports (background-image: image-set(url("x.webp") type("image/webp"))) {\n'
+                    f'  :root {{ --hero-photo: {copy}; }}\n}}\n')
     open(path, "w", encoding="utf-8").write(css)
     print(f"{path}: added WebP copies to {changed} background pictures")
 
@@ -127,9 +151,8 @@ def main(dist):
         name: widths for name, widths in variants.items()
         if all(os.path.exists(os.path.join(dist, "images", f"{os.path.splitext(name)[0]}.w{w}.webp")) for w in widths)
     }
-    eager = rewrite_html(os.path.join(dist, "index.html"), variants)
-    # The top banner picture also loads early through a hidden <img>; keep both on the same file.
-    rewrite_css(os.path.join(dist, "styles.css"), variants, skip=eager)
+    rewrite_html(os.path.join(dist, "index.html"), variants)
+    rewrite_css(os.path.join(dist, "styles.css"), variants)
 
 
 if __name__ == "__main__":
