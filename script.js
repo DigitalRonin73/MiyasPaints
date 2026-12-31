@@ -114,7 +114,6 @@ const translations = {
     christmasStarryTitle: "A Starry Christmas Night",
     christmasStarryDescription: "Paint a deep blue sky filled with swirling starlight, then give your Christmas tree a finishing touch with a little golden star.",
     christmasStarryAlt: "A painted Christmas tree with a golden star under swirling starlight in a deep blue sky",
-    christmasCocoaTitle: "Christmas Cocoa",
     christmasCocoaDescription: "A red mug of cocoa by a snowy window. Paint a little warmth into winter with heart-shaped steam and marshmallows.",
     christmasCocoaAlt: "A red mug of hot cocoa with heart-shaped steam beside a snowy window and evergreen trees",
     christmasOrnamentsTitle: "Christmas Ornaments",
@@ -523,7 +522,6 @@ const translations = {
     christmasStarryTitle: "星降るクリスマスの夜",
     christmasStarryDescription: "深い青の夜空に、星の光がくるくると流れるクリスマスの夜。ツリーのてっぺんには、小さな金色の星を灯します。",
     christmasStarryAlt: "深い青の夜空に星の光が渦を描き、金色の星を飾ったクリスマスツリーが立つ絵",
-    christmasCocoaTitle: "クリスマスココア",
     christmasCocoaDescription: "雪景色の窓辺に置いた、赤いマグカップのココア。ハートの湯気とマシュマロで、冬のひとときにぬくもりを添えます。",
     christmasCocoaAlt: "雪景色ともみの木が見える窓辺で、ハート形の湯気が立つ赤いマグカップのココア",
     christmasOrnamentsTitle: "クリスマスオーナメント",
@@ -2465,7 +2463,7 @@ function paintingCategories(title, difficulty) {
   if (/(crab|sunny|turtle|octopus|kingyo|goldfish|cupcake|wish|tropical sunset|sunset paradise|cherry blossom moon|moonlit palm|ocean friends|firefly forest|pastel palms)/.test(value)) {
     categories.push("kids");
   }
-  if (/(moon|moonlit|firefly|night|kingyo|goldfish|pumpkin|cupcake|wish)/.test(value)) {
+  if (/(moon|moonlit|firefly|night|kingyo|goldfish|pumpkin|cupcake|wish|cozy cocoa)/.test(value)) {
     categories.push("seasonal");
   }
 
@@ -2493,15 +2491,6 @@ function populatePaintingSelect() {
   const placeholder = selectedClassSelect.querySelector("option[value='']");
   selectedClassSelect.replaceChildren();
   selectedClassSelect.append(placeholder || new Option("", ""));
-
-  const holidayOptions = document.createElement("optgroup");
-  holidayOptions.label = translations[activeLanguage].christmasPaintingsTitle;
-  document.querySelectorAll("#christmas-paintings .painting-collection-card h4").forEach((heading) => {
-    const title = heading.textContent.trim();
-    const value = translations.en[heading.dataset.i18n] || title;
-    holidayOptions.append(new Option(title, value));
-  });
-  selectedClassSelect.append(holidayOptions);
 
   const newYearOptions = document.createElement("optgroup");
   newYearOptions.label = translations[activeLanguage].newYearPaintingsTitle;
@@ -2531,6 +2520,12 @@ function populatePaintingSelect() {
 }
 
 const paintingDetails = {
+  "cozy cocoa": {
+    description: {
+      en: translations.en.christmasCocoaDescription,
+      ja: translations.ja.christmasCocoaDescription
+    }
+  },
   "octopus’s garden": {
     designType: {
       en: "Single canvas",

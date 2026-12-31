@@ -324,59 +324,6 @@
             <h2 id="paint-party-title" data-i18n="paintPartyTitle">Painting Designs</h2>
             <p data-i18n="paintPartyIntro">See something you would love to paint? Choose a design and send your preferred date.</p>
           </div>
-          <section class="painting-collection" id="christmas-paintings" aria-labelledby="christmas-paintings-title">
-            <h3 class="painting-collection-heading" id="christmas-paintings-title" lang="en" data-i18n="christmasPaintingsTitle">Christmas Paintings</h3>
-            <p class="christmas-intro" data-i18n="christmasFlexibleIntro">These paintings can also be arranged on your preferred date. Choose a design and ask us about availability.</p>
-            <div class="painting-collection-grid">
-              <figure class="painting-collection-card" id="starry-christmas-night">
-                <img src="images/starry-christmas-night-paint-design.jpg?v=20261112-photos" width="1254" height="1254" loading="lazy" alt="A painted Christmas tree with a golden star under swirling starlight in a deep blue sky" data-i18n-alt="christmasStarryAlt">
-                <figcaption>
-                  <h4 data-i18n="christmasStarryTitle">A Starry Christmas Night</h4>
-                  <p data-i18n="christmasStarryDescription">Paint a deep blue sky filled with swirling starlight, then give your Christmas tree a finishing touch with a little golden star.</p>
-                </figcaption>
-              </figure>
-              <figure class="painting-collection-card">
-                <img src="images/christmas-on-the-beach-paint-design.jpg?v=20261112-photos" width="1254" height="1254" loading="lazy" alt="A Christmas tree and a palm tree with lights on a beach at sunset" data-i18n-alt="christmasBeachAlt">
-                <figcaption>
-                  <h4 data-i18n="christmasBeachTitle">Christmas on the Beach</h4>
-                  <p data-i18n="christmasBeachDescription">A pink sunset, a palm tree strung with lights, and a Christmas tree on an Okinawa beach.</p>
-                </figcaption>
-              </figure>
-              <figure class="painting-collection-card">
-                <img src="images/christmas-wreath-paint-design.jpg?v=20261112-photos" width="1254" height="1254" loading="lazy" alt="A green Christmas wreath with a red bow and round red, blue, and yellow ornaments" data-i18n-alt="christmasWreathAlt">
-                <figcaption>
-                  <h4 data-i18n="christmasWreathTitle">Christmas Wreath</h4>
-                  <p data-i18n="christmasWreathDescription">Have fun dabbing on colorful, round ornaments with a sponge brush as you paint your Christmas wreath.</p>
-                  <p class="painting-collection-credit" data-i18n="christmasEmilyCredit">Design by Emily Seilhamer</p>
-                </figcaption>
-              </figure>
-              <figure class="painting-collection-card" id="joy-painting">
-                <img src="images/joy-paint-design.jpg?v=20261112-photos" width="1254" height="1254" loading="lazy" alt="The finished JOY painting on an easel, with colorful ornaments on a Christmas tree" data-i18n-alt="christmasJoyAlt">
-                <figcaption>
-                  <h4>JOY</h4>
-                  <p data-i18n="christmasJoyDescription">A Christmas tree decorated with colorful ornaments. Add a word you love, or let the tree shine on its own.</p>
-                  <p class="painting-collection-credit" data-i18n="christmasEmilyCredit">Design by Emily Seilhamer</p>
-                </figcaption>
-              </figure>
-              <figure class="painting-collection-card" id="christmas-cocoa">
-                <img src="images/christmas-cocoa-paint-design.jpg" width="1024" height="1280" loading="lazy" alt="A red mug of hot cocoa with heart-shaped steam beside a snowy window and evergreen trees" data-i18n-alt="christmasCocoaAlt">
-                <figcaption>
-                  <h4 data-i18n="christmasCocoaTitle">Christmas Cocoa</h4>
-                  <p data-i18n="christmasCocoaDescription">A red mug of cocoa by a snowy window. Paint a little warmth into winter with heart-shaped steam and marshmallows.</p>
-                </figcaption>
-              </figure>
-              <figure class="painting-collection-card" id="christmas-ornaments">
-                <img src="images/christmas-ornaments-paint-design.jpg" width="1024" height="1280" loading="lazy" alt="Three red Christmas ornaments hanging from an evergreen branch against a green background with softly glowing lights" data-i18n-alt="christmasOrnamentsAlt">
-                <figcaption>
-                  <h4 data-i18n="christmasOrnamentsTitle">Christmas Ornaments</h4>
-                  <p data-i18n="christmasOrnamentsDescription">Three red ornaments hanging from an evergreen branch. Add softly glowing lights and a delicate snowflake for a festive finish.</p>
-                </figcaption>
-              </figure>
-            </div>
-            <div class="painting-collection-actions">
-              <a class="button button-primary" href="#reservation-form" data-i18n="christmasBookingLink">Book a Christmas Painting</a>
-            </div>
-          </section>
           <section class="painting-collection" id="new-year-paintings" aria-labelledby="new-year-paintings-title">
             <h3 class="painting-collection-heading" id="new-year-paintings-title" lang="en" data-i18n="newYearPaintingsTitle">New Year Paintings</h3>
             <div class="painting-collection-grid">
@@ -410,6 +357,14 @@
             <button type="button" class="gallery-filter" data-filter="kids" data-i18n="filterKids">Kids</button>
           </div>
           <div class="paint-party-scroll" id="paint-party-designs" aria-label="Available painting designs">
+            <article class="paint-party-card reveal full-design-card">
+              <img loading="lazy" decoding="async" src="images/christmas-cocoa-paint-design.jpg" width="1024" height="1280" alt="A red mug of hot cocoa with heart-shaped steam beside a snowy window and evergreen trees" data-i18n-alt="christmasCocoaAlt">
+              <div>
+                <h3>Cozy Cocoa</h3>
+                <small class="design-note" data-i18n="designNoteSingle">Single canvas design.</small>
+                <p><span>Easy+</span><span>2 hrs</span></p>
+              </div>
+            </article>
             <article class="paint-party-card reveal full-design-card">
               <img loading="lazy" decoding="async" src="images/octopus-garden-paint-design.jpg?v=20261013-01" alt="Octopus's Garden painting design with a black octopus silhouette in bright turquoise water">
               <div>
@@ -1101,7 +1056,7 @@ Let us know what day works for you.</p>
       <a class="button button-primary" href="#reserve"></a>
     </div>
   </dialog>
-  <script src="script.js?v=20261221-japanese-calendar"></script>
+  <script src="script.js?v=20261231-cozy-cocoa"></script>
   <script>
     document.querySelector("[data-gallery-toggle]")?.addEventListener("click", (event) => {
       event.preventDefault();
