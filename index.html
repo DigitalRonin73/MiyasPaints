@@ -37,7 +37,7 @@
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&amp;display=swap&amp;text=%E7%B5%B5%E3%82%92%E6%8F%8F%E3%81%8F%E6%99%82%E9%96%93%E3%81%8C%E3%80%81%E3%81%A1%E3%82%87%E3%81%A3%E3%81%A8%E3%81%97%E3%81%9F%E6%A5%BD%E3%81%97%E3%81%BF%E3%81%AB%E3%81%AA%E3%82%8A%E3%81%BE%E3%81%99%E3%82%88%E3%81%86%E3%81%AB%E3%80%82">
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700&amp;display=swap&amp;text=Upcoming%20Sessions">
   <link rel="preload" as="image" href="images/gallery-painting-table-moment.jpg?v=20260714-01" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=canvas-size">
+  <link rel="stylesheet" href="styles.css?v=canvas-options">
   <style>
     .hero h1.hero-title-art,
     .hero h1.hero-title-art .desktop-hero-title,
@@ -809,11 +809,26 @@
               <span data-i18n="formKidParticipants">Kids</span>
               <input type="number" name="kid-participants" min="0" max="6" value="0" inputmode="numeric" required>
             </label>
-            <label class="canvas-upgrade-field full-field">
-              <span data-i18n="formLargeCanvas">Larger canvas (F6)</span>
-              <small id="canvas-upgrade-note" data-i18n="formLargeCanvasNote">Approx. 41 × 32 cm · +¥500 per canvas. Enter how many you'd like.</small>
-              <input type="number" name="large-canvases" min="0" max="1" step="1" value="0" inputmode="numeric" aria-describedby="canvas-upgrade-note">
-            </label>
+            <fieldset class="canvas-options full-field">
+              <legend data-i18n="formCanvasSize">Canvas size</legend>
+              <div class="canvas-size-choices">
+                <label>
+                  <input type="radio" name="canvas-size" value="f4" checked>
+                  <span>F4 <small data-i18n="canvasF4Size">Approx. 33 × 24 cm</small></span>
+                </label>
+                <label>
+                  <input type="radio" name="canvas-size" value="f6">
+                  <span>F6 <small data-i18n="canvasF6Size">Approx. 41 × 32 cm</small><small data-i18n="canvasF6Fee">+¥500 per canvas</small></span>
+                </label>
+              </div>
+              <div class="canvas-f6-quantity" data-canvas-f6-quantity hidden>
+                <label>
+                  <span data-i18n="formF6Quantity">How many F6 canvases?</span>
+                  <input type="number" name="large-canvases" min="1" max="1" step="1" value="0" inputmode="numeric" aria-describedby="canvas-f6-note" disabled>
+                </label>
+                <small id="canvas-f6-note" data-i18n="formF6QuantityNote">The other guests will use the standard canvas.</small>
+              </div>
+            </fieldset>
             <label>
               <span data-i18n="formName">Name</span>
               <input type="text" name="name" autocomplete="name" required>
@@ -1061,7 +1076,7 @@ Let us know what day works for you.</p>
       <a class="button button-primary" href="#reserve"></a>
     </div>
   </dialog>
-  <script src="script.js?v=canvas-size"></script>
+  <script src="script.js?v=canvas-options"></script>
   <script>
     document.querySelector("[data-gallery-toggle]")?.addEventListener("click", (event) => {
       event.preventDefault();

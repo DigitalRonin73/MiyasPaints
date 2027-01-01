@@ -12351,37 +12351,75 @@ main > .hero {
   font-size: 0.88rem;
 }
 
-.pricing-canvas-standard small,
-.pricing-canvas-upgrade small {
+.pricing-canvas-standard small {
   display: block;
   margin-top: 2px;
   font-size: 0.8rem;
 }
 
 .pricing-canvas-upgrade {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
   margin-top: 12px;
-  padding: 12px 16px;
-  border: 1px solid #e5ce87;
-  border-radius: 8px;
-  background: #fff0bc;
   color: #503952;
-  font-size: 0.94rem;
+  font-size: 0.88rem;
 }
 
-.reservation-form .canvas-upgrade-field {
-  padding: 12px 16px;
-  border: 1px solid #e5ce87;
-  border-radius: 8px;
-  background: #fff0bc;
+.canvas-options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.canvas-upgrade-field small {
-  font-size: 0.82rem;
+.canvas-options legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--purple);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.canvas-size-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.reservation-form .canvas-size-choices label {
+  display: flex;
+  grid-column: auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #ead9e9;
+  border-radius: var(--radius);
+  background: var(--white);
+  cursor: pointer;
+}
+
+.reservation-form .canvas-size-choices input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--purple);
+}
+
+.canvas-size-choices small,
+.canvas-f6-quantity small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.canvas-f6-quantity {
+  margin-top: 10px;
+}
+
+.canvas-f6-quantity small {
+  margin-top: 4px;
 }
 
 .pricing-table-note {

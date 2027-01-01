@@ -374,14 +374,17 @@ const translations = {
     formParticipants: "Number of participants",
     formAdultParticipants: "Adults",
     formKidParticipants: "Kids",
-    formLargeCanvas: "Larger canvas (F6)",
-    formLargeCanvasNote: "Approx. 41 × 32 cm · +¥500 per canvas. Enter how many you'd like.",
-    formLargeCanvasLimit: "Choose between 0 and {count} larger canvases.",
+    formCanvasSize: "Canvas size",
+    canvasF4Size: "Approx. 33 × 24 cm",
+    canvasF6Size: "Approx. 41 × 32 cm",
+    canvasF6Fee: "+¥500 per canvas",
+    pricingF6Canvas: "F6 canvas (approx. 41 × 32 cm) · +¥500 per canvas",
+    formF6Quantity: "How many F6 canvases?",
+    formF6QuantityNote: "The other guests will use the standard canvas.",
+    formLargeCanvasLimit: "Choose between 1 and {count} F6 canvases.",
     formLargeCanvasSummary: "F6 canvases: {count} (+¥{fee}).",
     standardCanvasSize: "Standard canvas (F4) · approx. 33 × 24 cm",
     standardCanvasSquare: "Square designs use a different standard canvas.",
-    largeCanvasSize: "Approx. 41 × 32 cm",
-    largeCanvasPrice: "+¥500 per canvas",
     bookingBaseTotal: "Class subtotal",
     formGroup: "Adults/Kids",
     formGroupChoose: "Choose one",
@@ -803,14 +806,17 @@ Sip & Paintに初めて参加したのは、10年ほど前、休暇で訪れた1
     formParticipants: "参加人数",
     formAdultParticipants: "大人の人数",
     formKidParticipants: "子どもの人数",
-    formLargeCanvas: "大きめキャンバス（F6）",
-    formLargeCanvasNote: "約41 × 32 cm・＋¥500／枚。F6をご希望の枚数を入力してください。",
-    formLargeCanvasLimit: "F6の希望枚数は0〜{count}枚で入力してください。",
+    formCanvasSize: "キャンバスのサイズ",
+    canvasF4Size: "約33 × 24 cm",
+    canvasF6Size: "約41 × 32 cm",
+    canvasF6Fee: "＋¥500／枚",
+    pricingF6Canvas: "F6キャンバス（約41 × 32 cm）は1枚につき＋¥500",
+    formF6Quantity: "F6の希望枚数",
+    formF6QuantityNote: "ほかの方は作品の通常サイズで描いていただけます。",
+    formLargeCanvasLimit: "F6の希望枚数は1〜{count}枚で入力してください。",
     formLargeCanvasSummary: "F6キャンバスは{count}枚（＋¥{fee}）です。",
     standardCanvasSize: "通常サイズ（F4） 約33 × 24 cm",
     standardCanvasSquare: "正方形の作品は通常のキャンバスサイズが異なります。",
-    largeCanvasSize: "約41 × 32 cm",
-    largeCanvasPrice: "＋¥500／枚",
     bookingBaseTotal: "クラス料金の小計",
     formGroup: "大人/子ども",
     formGroupChoose: "選択してください",
@@ -904,7 +910,9 @@ const closedDateNoticeMessage = closedDateNotice?.querySelector("[data-reservati
 const preferredTimeInput = reservationForm.elements["preferred-time"];
 const adultParticipantsInput = reservationForm.elements["adult-participants"];
 const kidParticipantsInput = reservationForm.elements["kid-participants"];
+const canvasSizeInput = reservationForm.elements["canvas-size"];
 const largeCanvasesInput = reservationForm.elements["large-canvases"];
+const canvasQuantityField = reservationForm.querySelector("[data-canvas-f6-quantity]");
 const photoPermissionTemplate = document.querySelector("#photo-permission-participant");
 const photoPermissionSection = photoPermissionTemplate.closest(".photo-permission");
 const photoPermissionSoloAge = reservationForm.elements["photo-permission-solo-age"];
@@ -1972,15 +1980,7 @@ function renderPricingTable(target) {
 
   const upgrade = document.createElement("div");
   upgrade.className = "pricing-canvas-upgrade";
-  const upgradeDetails = document.createElement("div");
-  const upgradeLabel = document.createElement("strong");
-  upgradeLabel.textContent = dictionary.formLargeCanvas;
-  const upgradeSize = document.createElement("small");
-  upgradeSize.textContent = dictionary.largeCanvasSize;
-  upgradeDetails.append(upgradeLabel, upgradeSize);
-  const upgradePrice = document.createElement("strong");
-  upgradePrice.textContent = dictionary.largeCanvasPrice;
-  upgrade.append(upgradeDetails, upgradePrice);
+  upgrade.textContent = dictionary.pricingF6Canvas;
 
   target.append(standard, table, upgrade, note);
 }
@@ -3225,11 +3225,20 @@ function validateParticipantCounts() {
     : dictionary.formParticipantsError;
   kidParticipantsInput.setCustomValidity(isValid ? "" : errorMessage);
 
-  const canvasLimit = isValid ? total : 0;
-  largeCanvasesInput.max = String(canvasLimit);
+  const wantsF6 = canvasSizeInput.value === "f6";
+  canvasQuantityField.hidden = !wantsF6 || total <= 1;
+  largeCanvasesInput.disabled = canvasQuantityField.hidden;
+  largeCanvasesInput.max = String(Math.max(1, Math.min(total || 1, maxGuests)));
+  if (!wantsF6) {
+    largeCanvasesInput.value = "0";
+  } else if (total <= 1) {
+    largeCanvasesInput.value = "1";
+  }
+
   const largeCanvases = Number(largeCanvasesInput.value);
-  const canvasCountValid = Number.isInteger(largeCanvases) && largeCanvases >= 0 && largeCanvases <= canvasLimit;
-  largeCanvasesInput.setCustomValidity(canvasCountValid ? "" : dictionary.formLargeCanvasLimit.replace("{count}", String(canvasLimit)));
+  const canvasCountValid = largeCanvasesInput.disabled ||
+    (Number.isInteger(largeCanvases) && largeCanvases >= 1 && largeCanvases <= total);
+  largeCanvasesInput.setCustomValidity(canvasCountValid ? "" : dictionary.formLargeCanvasLimit.replace("{count}", largeCanvasesInput.max));
   return isValid && canvasCountValid;
 }
 
@@ -3614,6 +3623,14 @@ paintingModalRequest?.addEventListener("click", () => {
   });
 });
 
+Array.from(canvasSizeInput).forEach((option) => {
+  option.addEventListener("change", () => {
+    largeCanvasesInput.value = option.value === "f6" ? "1" : "0";
+    validateParticipantCounts();
+    renderReservationPricing();
+  });
+});
+
 largeCanvasesInput.addEventListener("input", () => {
   validateParticipantCounts();
   renderReservationPricing();
@@ -3683,6 +3700,7 @@ reservationForm.addEventListener("submit", async (event) => {
   const formData = new FormData(reservationForm);
   formData.set("selected-class", selectedClassSelect.value);
   formData.set("session-id", sessionIdInput.value);
+  formData.set("large-canvases", largeCanvasesInput.value);
   const turnstileToken = getTurnstileToken();
   if (!turnstileToken) {
     // If the check never appeared (slow or blocked connection), try to load it now.
