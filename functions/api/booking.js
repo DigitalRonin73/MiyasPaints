@@ -47,6 +47,7 @@ function bookingView(booking, url, action) {
     ["Class / クラス", booking.selectedClass],
     ["Date / 日付", `${booking.classDate} ${booking.preferredTime}`],
     ["Guests / 人数", `${booking.participants} (adults ${booking.adultParticipants}, kids ${booking.kidParticipants})`],
+    ...(booking.largeCanvases > 0 ? [["F6 canvases / F6希望枚数", `${booking.largeCanvases} (+¥${(booking.largeCanvases * 500).toLocaleString("ja-JP")})`]] : []),
     ["Contact / 連絡先", [booking.email, booking.contact].filter(Boolean).join(" · ")],
     ["Status / 状態", confirmed ? "Confirmed / 確定済み" : "Not confirmed yet / 未確定"]
   ];

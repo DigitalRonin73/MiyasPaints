@@ -132,6 +132,7 @@ export async function onRequestPost({ request, env }) {
       preferredTime: payload.preferredTime,
       adultParticipants: payload.adultParticipants,
       kidParticipants: payload.kidParticipants,
+      largeCanvases: payload.largeCanvases,
       participants: payload.participants,
       message: payload.message,
       status: "requested"
@@ -230,6 +231,7 @@ function normalizeReservation(formData) {
     preferredTime: cleanText(formData.get("preferred-time")),
     adultParticipants,
     kidParticipants,
+    largeCanvases: countValue(formData.get("large-canvases")),
     participants: adultParticipants + kidParticipants,
     photoPermission: normalizePhotoPermission(formData, adultParticipants, kidParticipants, name),
     message: cleanText(formData.get("message")),
@@ -390,6 +392,10 @@ function validateReservation(payload, sessions) {
 
   if (!Number.isInteger(payload.participants) || payload.participants < 1 || payload.participants > 6) {
     return MESSAGES.participants;
+  }
+
+  if (!Number.isInteger(payload.largeCanvases) || payload.largeCanvases < 0 || payload.largeCanvases > payload.participants) {
+    return "The number of F6 canvases must be between zero and the number of guests. / F6の希望枚数は参加人数以下で入力してください。";
   }
 
   if (!payload.photoPermission) {
@@ -637,7 +643,8 @@ function detailsTable(payload, reservationId) {
     ["Preferred time", payload.preferredTime],
     ["Participants", String(payload.participants)],
     ["Adults", String(payload.adultParticipants)],
-    ["Kids", String(payload.kidParticipants)]
+    ["Kids", String(payload.kidParticipants)],
+    ...(payload.largeCanvases > 0 ? [["F6 canvases / F6希望枚数", largeCanvasSummary(payload)]] : [])
   ];
 
   return `
@@ -673,6 +680,10 @@ function emailShell(content) {
   `;
 }
 
+function largeCanvasSummary(payload) {
+  return `${payload.largeCanvases} (+¥${(payload.largeCanvases * 500).toLocaleString("ja-JP")})`;
+}
+
 function ownerEmailText(payload, reservationId, manageUrl) {
   return [
     "New Pinto Beetle painting date inquiry",
@@ -689,6 +700,7 @@ function ownerEmailText(payload, reservationId, manageUrl) {
     `Participants: ${payload.participants}`,
     `Adults: ${payload.adultParticipants}`,
     `Kids: ${payload.kidParticipants}`,
+    ...(payload.largeCanvases > 0 ? [`F6 canvases / F6希望枚数: ${largeCanvasSummary(payload)}`] : []),
     "",
     PHOTO_PERMISSION_HEADING,
     ...photoPermissionLines(payload),
@@ -712,6 +724,7 @@ function customerEmailText(payload, reservationId) {
     `Participants: ${payload.participants}`,
     `Adults: ${payload.adultParticipants}`,
     `Kids: ${payload.kidParticipants}`,
+    ...(payload.largeCanvases > 0 ? [`F6 canvases / F6希望枚数: ${largeCanvasSummary(payload)}`] : []),
     "",
     "If you need to change anything, reply to this email or message Miya on Instagram at @miyas.paints."
   ].join("\n");

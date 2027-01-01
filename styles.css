@@ -12345,6 +12345,45 @@ main > .hero {
   margin: 0 !important;
 }
 
+.pricing-canvas-standard {
+  margin-bottom: 10px;
+  color: #503952;
+  font-size: 0.88rem;
+}
+
+.pricing-canvas-standard small,
+.pricing-canvas-upgrade small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+}
+
+.pricing-canvas-upgrade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid #e5ce87;
+  border-radius: 8px;
+  background: #fff0bc;
+  color: #503952;
+  font-size: 0.94rem;
+}
+
+.reservation-form .canvas-upgrade-field {
+  padding: 12px 16px;
+  border: 1px solid #e5ce87;
+  border-radius: 8px;
+  background: #fff0bc;
+}
+
+.canvas-upgrade-field small {
+  font-size: 0.82rem;
+}
+
 .pricing-table-note {
   display: block !important;
   margin-top: 16px !important;
