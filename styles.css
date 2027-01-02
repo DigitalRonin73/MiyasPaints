@@ -12385,10 +12385,11 @@ main > .hero {
 }
 
 .reservation-form .canvas-size-choices label {
-  display: flex;
+  display: grid;
+  grid-template-columns: 18px 1fr;
   grid-column: auto;
   align-items: center;
-  gap: 8px;
+  gap: 0 8px;
   min-height: 48px;
   padding: 10px 12px;
   border: 1px solid #ead9e9;
@@ -12398,20 +12399,59 @@ main > .hero {
 }
 
 .reservation-form .canvas-size-choices input {
-  flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  min-height: 0;
+  min-height: 0 !important;
   margin: 0;
-  padding: 0;
+  padding: 0 !important;
   accent-color: var(--purple);
 }
 
-.canvas-size-choices small,
+.canvas-size-choices label > span {
+  white-space: nowrap;
+}
+
+.canvas-size-choices .canvas-fee {
+  font-size: 0.85em;
+  font-weight: 500;
+  color: inherit;
+}
+
+.canvas-size-choices label > small,
 .canvas-f6-quantity small {
   display: block;
   font-size: 0.8rem;
   font-weight: 400;
+}
+
+.canvas-size-choices label > small {
+  grid-column: 2;
+}
+
+@media (max-width: 619px) {
+  .reservation-form .canvas-size-choices label {
+    padding: 8px 5px;
+    column-gap: 4px;
+    justify-content: center;
+    grid-template-columns: 18px auto;
+  }
+
+  .canvas-size-choices label > small {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 349px) {
+  .reservation-form .canvas-size-choices label {
+    padding-inline: 3px;
+  }
+
+  .canvas-size-choices label > small,
+  .canvas-size-choices .canvas-fee {
+    font-size: 0.6875rem;
+  }
 }
 
 .canvas-f6-quantity {
